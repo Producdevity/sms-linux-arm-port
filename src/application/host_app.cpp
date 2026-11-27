@@ -105,6 +105,7 @@ void init() {
     config.config_path = "conf/overlay.ini";
     config.port_name = "Super Mario Sunshine";
     config.port_version = sunshine_port_version;
+    config.port_author = "Producdevity";
     const spo_result result = spo_init(&config);
     active = result == SPO_OK;
     if (!active) std::printf("Overlay: unavailable (%d)\n", int(result));
