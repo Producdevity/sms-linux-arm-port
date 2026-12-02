@@ -47,6 +47,7 @@ bottom, X the top and Y the left.
 | D-pad | D-pad |
 | Start | Start |
 | Select + Start | Exit and save the memory card |
+| Guide (Menu) | Settings menu and performance overlay |
 
 ## Notes
 
@@ -56,4 +57,4 @@ bottom, X the top and Y the left.
 
 - [sms-english](https://github.com/chasem-dev/sms-english), the Super Mario Sunshine decompilation (CC0).
 - [sms-pc-port](https://github.com/chasem-dev/sms-pc-port): platform code (MIT).
-- Starlet (GPL-3.0). RVZ decompression: zstd (BSD).
+- [Starlet](https://github.com/Producdevity/starlet) (GPL-3.0). RVZ decompression: zstd (BSD).

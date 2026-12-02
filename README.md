@@ -11,12 +11,20 @@ No game data is distributed. You need your own copy of Super Mario Sunshine (USA
 GMSE01) as an ISO, GCM, RVZ or WIA image. The PortMaster package and its player notes are in
 [packaging/ports/sunshine](packaging/ports/sunshine/README.md).
 
+## Status
+
+Playable on Allwinner H700 handhelds under muOS and KNULLI. The game runs at 30 fps on the
+console. Delfino Plaza, Ricco Harbor and Gelato Beach hold close to 30 fps on an RG35XX-H and an
+RG40XX-H. Sirena Beach does too on the RG35XX-H, but drops to about 25 on the RG40XX-H, whose GPU
+clocks lower. Bianco Hills runs at 26-27 on the RG35XX-H. Pinna Park hasn't been measured yet.
+
 ## Source layout
 
 - `third_party/sms`: the pinned decompilation, never edited (`third_party/sms.lock.json`).
 - `third_party/sms-pc-port`: sms-pc-port, pinned; its platform code is compiled in and its
   decompilation patches are applied.
 - `third_party/starlet`: Starlet, pinned to the revision the release was built with.
+- `third_party/sbc-port-overlay`: the [settings menu and performance overlay](https://github.com/Producdevity/sbc-port-overlay).
 - `patches/sms`: the patch series (`series` lists sms-pc-port's patches, then this port's own),
   applied to a generated copy of the decompilation at build time by `tools/prepare_sms.py`.
 - `src/platform`: console services the SDK calls land on, besides Starlet's modules.
@@ -33,7 +41,7 @@ Requirements: CMake 3.24+, Ninja, Python 3.9+, Clang and LLD, and an aarch64 sys
 and GLES 3.1. Clone with the submodules:
 
 ```sh
-git clone --recurse-submodules <repository URL>
+git clone --recurse-submodules https://github.com/Producdevity/sms-linux-arm-port.git
 ```
 
 Handheld build:
