@@ -26,7 +26,6 @@ sms-pc-port/audio-01-JASChannel-mixconfig-le.patch
 sms-pc-port/audio-02-JASSeqParser-noteon-bits-le.patch
 sms-pc-port/audio-03-JASDSPChannel-no-host-overload-steal.patch
 sms-pc-port/audio-04-JAI-pending-port-commands.patch
-sms-pc-port/audio-05-music-sfx-volume-classes.patch
 sms-pc-port/bounds-01-GCConsole2-unset-pane-index.patch
 sms-pc-port/bounds-02-null-textures-retail-tail.patch
 sms-pc-port/bounds-03-NpcColor-scene-indices-past-tables.patch

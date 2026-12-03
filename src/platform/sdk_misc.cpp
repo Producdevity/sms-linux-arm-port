@@ -8,7 +8,7 @@ extern "C" {
 // The disc is always present: the game reads it from gamedata/.
 int DVDCheckDisk(void) { return 1; }
 
-// sms-pc-port's log, used by its converters and mixer.
+// sms-pc-port's log, used by its converters and the audio DSP.
 void port_log(const char* format, ...) {
     va_list args;
     va_start(args, format);

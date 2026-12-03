@@ -25,7 +25,6 @@ The port uses:
 - `platform/endian` (the endian dispatch and the per-format converters) and
   `platform/misc/endian.cpp`, `msl_math.c` and `msl_rand.c`;
 - `platform/mtx` (the matrix routines);
-- `platform/audio/dsp_hle.cpp` and `dsp_mixer.cpp` (the DSP emulation and mixer);
 - `src/port_compat.h` and the headers in `src/port_include`.
 
 ```
