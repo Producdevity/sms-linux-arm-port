@@ -18,7 +18,6 @@
 #include <deque>
 #include <memory>
 #include <mutex>
-#include <thread>
 
 extern "C" void __DSPHandler(int interrupt, void* context);   // JSystem/osdsp_task.c
 extern "C" void port_log(const char* format, ...);
@@ -49,7 +48,9 @@ public:
     // SMS_AUDIO_DSP_STATS=1 logs the model's CPU time every 10 s.
     void boot() {
         starlet::dsp::Options options;
-        options.render_inline = std::thread::hardware_concurrency() < 2;
+        // On the H700 the split's render thread cost more in waits and wakes than the mixing it
+        // moved off this thread.
+        options.render_inline = true;
         if (const char* stats = std::getenv("SMS_AUDIO_DSP_STATS")) options.verbosity = std::atoi(stats);
         // JAudio's audio thread queues one message per AI interrupt in a 16-entry queue; queued
         // interrupts after a long stall would fill it and drop the DSP's frame message.
@@ -125,7 +126,7 @@ private:
     std::uint32_t last_read_ = 0;
 };
 
-// Never destroyed: the model's render thread may still run when the process exits.
+// Never destroyed: guest threads may still use it while the process exits.
 Dsp& dsp = *new Dsp();
 
 }
