@@ -38,7 +38,8 @@ DspData port_data(starlet::dsp::DmaData data) {
     case starlet::dsp::DmaData::voice: return DspData::voice;
     case starlet::dsp::DmaData::effects: return DspData::effects;
     case starlet::dsp::DmaData::table: return DspData::table;
-    case starlet::dsp::DmaData::samples: break;
+    case starlet::dsp::DmaData::samples:
+    case starlet::dsp::DmaData::output: break;
     }
     return DspData::samples;
 }
