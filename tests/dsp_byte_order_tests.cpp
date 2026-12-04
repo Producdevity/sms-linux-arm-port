@@ -91,7 +91,22 @@ void tables_and_samples() {
 
 }
 
+// swap_wide_fields against the field map, word by word, for every length of a DMA from a block start.
+void wide_fields_match_map() {
+    for (DspData data : {DspData::samples, DspData::voice, DspData::effects, DspData::table}) {
+        for (std::uint32_t count = 0; count <= 0x120; ++count) {
+            std::uint16_t got[0x120], want[0x120];
+            for (std::uint32_t i = 0; i < count; ++i) got[i] = want[i] = std::uint16_t(i);
+            swap_wide_fields(data, got, count);
+            for (std::uint32_t i = 0; i + 1 < count; i += 2)
+                if (dsp_wide_field(data, i)) std::swap(want[i], want[i + 1]);
+            EXPECT_EQ(std::memcmp(got, want, count * 2), 0);
+        }
+    }
+}
+
 int main() {
+    wide_fields_match_map();
     voice_block();
     effect_lines();
     tables_and_samples();

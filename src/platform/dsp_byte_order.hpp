@@ -26,10 +26,23 @@ inline bool dsp_wide_field(DspData data, std::uint32_t word) {
 
 static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "host-order DSP structures assume a little-endian host");
 
+// Swaps the halves of the 32-bit fields from word `from` to `to`, every `step` words.
+inline void swap_halves(std::uint16_t* words, std::uint32_t count, std::uint32_t from, std::uint32_t to,
+                        std::uint32_t step) {
+    for (std::uint32_t i = from; i < to && i + 1 < count; i += step) std::swap(words[i], words[i + 1]);
+}
+
+// The fields dsp_wide_field names.
 inline void swap_wide_fields(DspData data, std::uint16_t* words, std::uint32_t count) {
-    if (data == DspData::samples) return;
-    for (std::uint32_t i = 0; i + 1 < count; i += 2)
-        if (dsp_wide_field(data, i)) std::swap(words[i], words[i + 1]);
+    switch (data) {
+    case DspData::samples: return;
+    case DspData::voice:
+        swap_halves(words, count, 0x34, 0x3C, 2);
+        swap_halves(words, count, 0x86, 0x90, 2);
+        return;
+    case DspData::effects: swap_halves(words, count, 2, count, 0x10); return;
+    case DspData::table: swap_halves(words, count, 0, count, 2); return;
+    }
 }
 
 inline void dsp_words_from_host(DspData data, const void* host, std::uint16_t* words, std::uint32_t count) {

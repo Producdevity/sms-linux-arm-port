@@ -82,7 +82,10 @@ public:
         });
         std::atexit([] { instance().recorder_.close(); });
     }
-    static Recording& instance();
+    static Recording& instance() {
+        static Recording* recording = new Recording();
+        return *recording;
+    }
 
     bool active() const { return recorder_.active(); }
     starlet::dsp::Recorder& recorder() { return recorder_; }
@@ -161,10 +164,6 @@ private:
     bool warned_ = false;
 };
 
-Recording& Recording::instance() {
-    static Recording* recording = new Recording();
-    return *recording;
-}
 [[maybe_unused]] Recording& recording_at_startup = Recording::instance();
 
 class Dsp final : public starlet::dsp::Host {
