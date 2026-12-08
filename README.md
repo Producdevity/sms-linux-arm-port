@@ -7,6 +7,8 @@ with the platform code of [sms-pc-port](https://github.com/chasem-dev/sms-pc-por
 draws with [Starlet](https://github.com/Producdevity/starlet), a GameCube and Wii compatibility
 layer. This project is not affiliated with Nintendo.
 
+<p align="center"><img src="docs/screenshot.jpg" alt="Super Mario Sunshine running on a handheld" width="480"></p>
+
 No game data is distributed. You need your own copy of Super Mario Sunshine (USA, game ID
 GMSE01) as an ISO, GCM, RVZ or WIA image. The PortMaster package and its player notes are in
 [packaging/ports/sunshine](packaging/ports/sunshine/README.md).
