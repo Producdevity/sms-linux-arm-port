@@ -2,6 +2,7 @@
 // the GPU thread, controller sampling on this thread, and the game's main() on
 // the guest CPU.
 #include "application/host_app.hpp"
+#include "application/pad_options.hpp"
 #include "graphics/pixel_metric_renderer.hpp"
 #include "platform/memory.hpp"
 #include "platform/sdk_layout.hpp"
@@ -27,7 +28,7 @@
 #include <GLES3/gl31.h>
 #include <SDL.h>
 #ifdef PORT_HAS_OVERLAY
-#include <spo.h>
+#include <spo.hpp>
 #endif
 
 #include <dirent.h>
@@ -108,7 +109,16 @@ void init() {
     config.port_author = "Producdevity";
     const spo_result result = spo_init(&config);
     active = result == SPO_OK;
-    if (!active) std::printf("Overlay: unavailable (%d)\n", int(result));
+    if (!active) {
+        std::printf("Overlay: unavailable (%d)\n", int(result));
+        return;
+    }
+    static const char* const right_triggers[] = {"Spray while moving", "Map (as L2)"};
+    spo::page game("game", "Game");
+    game.toggle("camera_invert_x", "Invert camera X", "Right stick left/right turns the camera the other way", sunshine::options::camera_invert_x)
+        .toggle("camera_invert_y", "Invert camera Y", "Right stick up/down moves the camera the other way", sunshine::options::camera_invert_y)
+        .choice("right_trigger", "R2", "Spray while moving: R pressed halfway on a GameCube controller", right_triggers, sunshine::options::right_trigger);
+    if (game.result() != SPO_OK) std::printf("Overlay: Game tab incomplete (%d)\n", int(game.result()));
 }
 void handle(const SDL_Event& event) {
     if (!active) return;
@@ -317,7 +327,8 @@ public:
         // While the menu has the controller the game reads a pad at rest, still connected.
         auto raw = pads_.state(0);
         if (raw.connected && overlay::captured()) raw = starlet::host::Gamepad{true};
-        const auto pad = starlet::host::to_gamecube(raw, mapping());
+        auto pad = starlet::host::to_gamecube(raw, mapping());
+        sunshine::options::apply(raw, mapping(), pad);
         if (pad.connected) {
             state.connected = true;
             state.buttons = pad.buttons;

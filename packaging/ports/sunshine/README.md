@@ -40,14 +40,20 @@ bottom, X the top and Y the left.
 | Button | GameCube control |
 |--|--|
 | A, B, X, Y | A, B, X, Y (Nintendo layout) |
-| L1 / R1 | L / R |
-| L2 / R2 | Z |
+| L1 / R1 | L / R: R1 stops Mario to aim and spray |
+| L2 | Z: the map |
+| R2 | R pressed halfway: sprays while Mario moves |
 | Left stick | Control stick |
 | Right stick | C stick |
 | D-pad | D-pad |
 | Start | Start |
 | Select + Start | Exit and save the memory card |
 | Guide (Menu) | Settings menu and performance overlay |
+
+The settings menu's Game tab has:
+
+- **Invert camera X** and **Invert camera Y**: turn that direction of the right stick around.
+- **R2**: spray while moving, or open the map like L2.
 
 ## Notes
 
