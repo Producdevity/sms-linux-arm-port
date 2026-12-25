@@ -21,7 +21,7 @@ inline void apply(const starlet::host::Gamepad& raw, const starlet::host::GameCu
     if (camera_invert_y) pad.substick_y = negated(pad.substick_y);
     if (right_trigger != spray_while_moving || !pressed(raw, Input::right_trigger, mapping.trigger_threshold)) return;
     if (!pressed(raw, Input::left_trigger, mapping.trigger_threshold)) pad.buttons &= std::uint16_t(~starlet::host::pad_button::z);
-    // R pressed short of its click, where Mario stops to aim: 150 is the console's highest reading.
+    // Below its click R makes Mario stop to aim. The console's highest reading is 150.
     pad.trigger_right = std::max<std::uint8_t>(pad.trigger_right, 150);
 }
 

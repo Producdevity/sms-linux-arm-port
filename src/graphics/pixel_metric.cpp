@@ -1,7 +1,5 @@
-// Coverage, texture coordinates and sampling follow the GX as Dolphin's software renderer models it
-// (VideoBackends/Software Rasterizer.cpp, TransformUnit.cpp, Clipper.cpp, TextureSampler.cpp, Tev.cpp);
-// the combiner arithmetic follows its hardware-verified VideoCommon/PixelShaderGen.cpp. Register
-// layouts are the SDK's GX encoders' (GXTev.c, GXTransform.c, GXPixel.c).
+// Follows Dolphin's software renderer (Rasterizer, TransformUnit, Clipper, TextureSampler, Tev) and the
+// combiner arithmetic of its PixelShaderGen.cpp. Register layouts: GXTev.c, GXTransform.c, GXPixel.c.
 #include "graphics/pixel_metric.hpp"
 
 #include <algorithm>
@@ -36,8 +34,7 @@ struct Stage {
     int kcsel = 0, kasel = 0;
 };
 
-// Each stage's texture lookup reads texture index stage_texture[stage] (-1: none) of the draw's
-// distinct (map, coordinate) pairs.
+// stage_texture[stage] indexes the draw's distinct (map, coordinate) pairs, -1 for none.
 struct Tev {
     int stages = 0;
     std::array<Stage, 16> stage{};
@@ -99,15 +96,14 @@ bool alpha_test(std::uint32_t test, int alpha) {
     }
 }
 
-// A regular combiner: d + bias +/- lerp(a, b, c), scaled. c is widened to 0..256 and the lerp is
-// rounded before dividing by 256 (Dolphin PixelShaderGen.cpp WriteTevRegular, hardware-verified).
+// d + bias +/- lerp(a, b, c), scaled. The lerp is rounded before dividing by 256 (PixelShaderGen.cpp
+// WriteTevRegular).
 int tev_regular(int a, int b, int c, int d, unsigned bias, unsigned sub, unsigned scale) {
     const int lerp = ((a << 8) + (b - a) * (c + (c >> 7))) << scale_left[scale];
     const int term = (lerp + (scale == 3 ? 0 : sub ? 127 : 128)) >> 8;
     return ((d + bias_add[bias]) * (1 << scale_left[scale]) + (sub ? -term : term)) >> scale_right[scale];
 }
 
-// The output alpha after the last stage, with stage s reading texel[s] when its lookup is enabled.
 int tev_alpha(const Tev& tev, const int* texel) {
     std::array<Rgba, 4> reg = tev.reg;
     Rgba tex;
@@ -137,7 +133,7 @@ int tev_alpha(const Tev& tev, const int* texel) {
             case 12: v.r = v.g = v.b = 255; break;
             case 13: v.r = v.g = v.b = 128; break;
             case 14: v = k; break;
-            default: break;  // 15 zero; rasterized colour (10, 11) is refused before
+            default: break;  // 15 is zero; rasterized colour (10, 11) is refused earlier
             }
             return v;
         };
@@ -202,7 +198,7 @@ int tev_alpha(const Tev& tev, const int* texel) {
         cdst.b = clamp(out[2], (cc >> 19) & 1);
         reg[(ac >> 22) & 3].a = clamp(alpha, (ac >> 19) & 1);
     }
-    // The last stage's destination reaches the pixel engine as its low eight bits.
+    // The pixel engine gets the low eight bits.
     return reg[(tev.stage[std::size_t(tev.stages - 1)].alpha >> 22) & 3].a & 0xff;
 }
 
@@ -224,7 +220,7 @@ int wrap(int coord, unsigned mode, int size) {
     }
 }
 
-// Dolphin's rounding of screen coordinates to 28.4 fixed point (Rasterizer.cpp iround).
+// Rounds screen coordinates to 28.4 fixed point (Rasterizer.cpp iround).
 int iround(float x) {
     const int t = int(x);
     return (x - float(t)) >= 0.5f ? t + 1 : t;
@@ -237,7 +233,7 @@ struct Projected {
     int z_side = 0;       // -1 beyond the far plane, 1 in front of the near plane, 0 inside
 };
 
-// Dolphin's attribute plane (Rasterizer.cpp Slope): f0 at v0, sampled at pixel + 0.495.
+// Rasterizer.cpp Slope: f0 at v0, sampled at pixel + 0.495.
 struct Slope {
     float f0 = 0, dfdx = 0, dfdy = 0, x0 = 0, y0 = 0;
     float at(int x, int y) const { return f0 + dfdx * (float(x) + 0.495f - x0) + dfdy * (float(y) + 0.495f - y0); }
@@ -290,7 +286,6 @@ struct MetricDraw::Plan {
 
 MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, MetricTables* tables)
     : plan_(std::make_unique<Plan>()) {
-    // A lambda, so each refusal can return.
     [&] {
         Plan& p = *plan_;
         const auto refuse = [&](const char* why) { p.unsupported = why; };
@@ -314,7 +309,7 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
         }
         tev.alpha_test = bp[0xf3];
 
-        // Distinct texture lookups; stage_lookup[s] indexes them, -1 for a stage without one.
+        // stage_lookup[s] indexes the lookups, -1 for none.
         for (int s = 0; s < tev.stages; ++s) {
             Stage& st = tev.stage[std::size_t(s)];
             st.color = bp[0xc0 + 2 * s];
@@ -342,7 +337,7 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
             }
             p.stage_lookup[std::size_t(s)] = -1;
             if (!st.texture) continue;
-            if (texgens == 0) continue;  // no coordinates: the lookup reads black
+            if (texgens == 0) continue;  // the lookup reads black
             const int texcoord = st.texcoord < texgens ? st.texcoord : 0;
             const int map = st.texmap;
             int found = -1;
@@ -372,10 +367,9 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
             p.stage_lookup[std::size_t(s)] = found;
         }
 
-        // With one lookup, which stages share, the alpha test depends on its texel only.
+        // With one shared lookup the alpha test depends on its texel only.
         p.single = p.lookup_count <= 1;
         if (p.single) {
-            // The table depends on the stages, registers and alpha test only; draws repeat them.
             std::uint64_t h = std::uint64_t(tev.stages) << 32 | tev.alpha_test;
             const auto add = [&h](std::uint64_t v) { h = (h ^ (v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2))) * 0xff51afd7ed558ccdull; };
             for (int s = 0; s < tev.stages; ++s) {
@@ -410,7 +404,7 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
             p.nothing_passes = !any;
         }
 
-        // Scissor in EFB pixels, inclusive bounds, and the 640x528 EFB.
+        // Inclusive bounds, in EFB pixels.
         const int offset_x = int(bp[0x59] & 0x3ff) * 2, offset_y = int((bp[0x59] >> 10) & 0x3ff) * 2;
         p.scissor_left = std::max(0, int((bp[0x20] >> 12) & 0x7ff) - offset_x);
         p.scissor_top = std::max(0, int(bp[0x20] & 0x7ff) - offset_y);
@@ -418,7 +412,7 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
         p.scissor_bottom = std::min(527, int(bp[0x21] & 0x7ff) - offset_y);
         p.empty_scissor = p.scissor_left > p.scissor_right || p.scissor_top > p.scissor_bottom;
 
-        // Vertex transform (TransformUnit.cpp) and viewport (Clipper.cpp PerspectiveDivide).
+        // TransformUnit.cpp and Clipper.cpp PerspectiveDivide.
         for (int i = 0; i < 6; ++i) p.projection[i] = xf_float(xf, 0x1020 + std::size_t(i));
         p.orthographic = xf[0x1026] != 0;
         p.vp_wd = xf_float(xf, 0x101a);
@@ -491,7 +485,6 @@ std::uint64_t MetricDraw::key(const MetricVertex* vertices, std::size_t vertex_c
             add_float(p.scale_s[std::size_t(i)]);
             add_float(p.scale_t[std::size_t(i)]);
         }
-    // The XF rows the vertices name, each once, then the vertices' used attributes.
     std::array<bool, 256> row_seen{};
     const auto add_row = [&](std::size_t base) {
         for (std::size_t w = 0; w < 12 && base + w < 0x1000; ++w) add(p.xf[base + w]);
@@ -646,7 +639,7 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
         const int maxy = std::min(int((std::max({Y[0], Y[1], Y[2]}) + 0xf) >> 4), pl.scissor_bottom + 1);
         if (minx >= maxx || miny >= maxy) continue;
 
-        // Perspective-correct coordinates for each lookup (Rasterizer.cpp: slopes of tex * 1/w).
+        // Slopes of tex * 1/w (Rasterizer.cpp).
         const float w[3] = {1.0f / v[0]->w, 1.0f / v[1]->w, 1.0f / v[2]->w};
         const Slope w_slope = slope(w[0], w[1], w[2], *v[0], *v[1], *v[2]);
         std::array<std::array<Slope, 3>, 16> tex_slope{};
@@ -657,7 +650,7 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
                     slope(v[0]->tex[c][std::size_t(k)] * w[0], v[1]->tex[c][std::size_t(k)] * w[1],
                           v[2]->tex[c][std::size_t(k)] * w[2], *v[0], *v[1], *v[2]);
         }
-        // With w and q 1 at every vertex (orthographic, 2x4 texgen) both planes are exactly 1.
+        // Orthographic with 2x4 texgens: both planes are exactly 1.
         bool affine = w[0] == 1.0f && w[1] == 1.0f && w[2] == 1.0f;
         for (int l = 0; l < lookup_count && affine; ++l) {
             const auto c = std::size_t(lookups[std::size_t(l)].texcoord);
@@ -688,8 +681,7 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
             return alpha_test(tev.alpha_test, tev_alpha(tev, values.data()));
         };
         const bool fast = pl.single && lookup_count == 1 && affine;
-        // Row spans of the coverage test above: E(x) = A - B * x > 0 for each edge, with
-        // A = C + DX * (y << 4) and B = DY * 16. Pixels that pass mark their 2x2 quad.
+        // E(x) = A - B * x > 0 for each edge, with A = C + DX * (y << 4) and B = DY * 16.
         const auto floor_div = [](std::int64_t a, std::int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };
         const std::int64_t C[3] = {C1, C2, C3}, DX[3] = {DX12, DX23, DX31}, DY[3] = {DY12, DY23, DY31};
         const int first_quad = minx >> 1;
@@ -709,19 +701,16 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
                     }
                 }
                 if (fast) {
-                    // One lookup through a plane with w = q = 1: per pixel two multiply-adds, the
-                    // texel and the table (the goop counters' draws).
+                    // The goop counters' draws: one lookup with w = q = 1.
                     const Lookup& lk = lookups[0];
                     const Slope& ss = tex_slope[0][0];
                     const Slope& st = tex_slope[0][1];
                     const float s_row = ss.f0 + ss.dfdy * (float(y) + 0.495f - ss.y0) + ss.dfdx * (0.495f - ss.x0);
                     const float t_row = st.f0 + st.dfdy * (float(y) + 0.495f - st.y0) + st.dfdx * (0.495f - st.x0);
                     const std::uint8_t* texels = lk.texture->texels;
-                    // A row whose t does not change along x and whose s stays inside the texture
-                    // at both ends of the span (s is monotonic in x): every pixel samples this
-                    // texel row, and the clamp and wrap below change nothing. The same texels in
-                    // fewer operations (the layer counters' 1:1 rectangles). The 1/128 texel
-                    // margin covers a fused multiply-add rounding the loop's s differently.
+                    // t is constant and s stays inside the texture, so every pixel samples this row without
+                    // clamp or wrap. The 1/128 texel margin covers a fused multiply-add rounding s
+                    // differently.
                     if (xs < xe && st.dfdx == 0.0f) {
                         const float t = (t_row + st.dfdx * float(xs)) * 128.0f;
                         const float s0 = (s_row + ss.dfdx * float(xs)) * 128.0f, s1 = (s_row + ss.dfdx * float(xe - 1)) * 128.0f;

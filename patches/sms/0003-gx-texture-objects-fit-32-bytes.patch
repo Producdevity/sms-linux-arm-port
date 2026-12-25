@@ -11,7 +11,7 @@ index a10f44a..ec87f18 100644
  	u32 image0;
  	u32 image3;
 +#ifdef TARGET_PC
-+	/* A 32-bit slot, so the object fits the game's 32-byte GXTexObj with 8-byte pointers. */
++	/* A 32-bit slot keeps the object within the game's 32-byte GXTexObj. */
 +	u32 userData;
 +#else
  	void* userData;

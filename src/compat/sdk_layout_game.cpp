@@ -1,4 +1,3 @@
-// The SDK layouts as the game compiles them (src/compat/sdk_layout_list.h).
 #include <dolphin/ar.h>
 #include <dolphin/arq.h>
 #include <dolphin/card.h>

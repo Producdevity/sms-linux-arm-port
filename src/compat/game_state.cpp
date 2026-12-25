@@ -1,19 +1,16 @@
-// Development: the application state, current area and file-select progress, read by the host's
-// press script from its own thread.
 #include <GC2D/CardLoad.hpp>
 #include <System/Application.hpp>
 #include <System/MarDirector.hpp>
 
-// The director and its TCardLoad live in MEM1 (0x80000000, 64 MiB, always mapped); this thread
-// can see them half-built or freed, so it reads them only through pointers inside MEM1.
+// Read from the host's thread, which can see the director half-built or freed: follow only pointers inside
+// MEM1.
 static bool in_mem1(const void* p, unsigned long size)
 {
 	const unsigned long a = (unsigned long)p;
 	return a >= 0x80000000ul && a + size <= 0x84000000ul && a % sizeof(void*) == 0;
 }
 
-// Bits 24-31: TCardLoad progress + 1 (0 without one); 16-23: TApplication app state;
-// 8-15: stage; 0-7: scenario.
+// Bits 24-31: TCardLoad progress + 1, or 0; 16-23: TApplication state; 8-15: stage; 0-7: scenario.
 extern "C" unsigned sunshine_game_state()
 {
 	const unsigned state = __atomic_load_n(&gpApplication.mAppState, __ATOMIC_RELAXED);
@@ -29,8 +26,8 @@ extern "C" unsigned sunshine_game_state()
 	return progress << 24 | state << 16 | stage << 8 | scenario;
 }
 
-// Development: a stage change requested by the host's press script, made on the game thread from
-// its PADRead through the director's own setNextStage (code: (stage + 1) << 8 | scenario).
+// Called on the game thread. code: (stage + 1) << 8
+// scenario.
 static int warp_code;
 
 extern "C" void sunshine_request_warp(int code)
@@ -56,11 +53,8 @@ extern "C" void sunshine_pad_read_hook()
 #include <stdlib.h>
 #include <time.h>
 
-// Development: SMS_GOOP_CLEAN=SECONDS cleans the goop of every ground layer through the game's
-// own cleaning call, TPollutionManager::clean (FLUDD's water calls it), starting SECONDS after a
-// stage with goop is set up: 64 stamps of 16 texels per frame, at the height each layer's height
-// map gives, row after row; three passes 6 texels apart, then passes over each texel the goop map
-// still holds goop at (slopes the coarse passes miss). On the game thread (PADRead).
+// SMS_GOOP_CLEAN=SECONDS cleans every ground layer through TPollutionManager::clean, SECONDS after a stage
+// with goop is set up. After the coarse passes it cleans each texel that still holds goop.
 static void goop_clean_sweep()
 {
 	static const char* setting = getenv("SMS_GOOP_CLEAN");
@@ -86,7 +80,7 @@ static void goop_clean_sweep()
 	if (seconds - started < atof(setting))
 		return;
 	const int size = 16;
-	// Bounded: a stage without ground layers or with prohibited rows stamps less.
+	// Bounded: a stage without ground layers stamps less.
 	for (int stamps = 0, visited = 0; stamps < 64 && visited < 65536; ++visited) {
 		if (layer >= pollution->getJointModelNum()) {
 			layer = 0;
@@ -100,8 +94,7 @@ static void goop_clean_sweep()
 			s = t = 0;
 			continue;
 		}
-		// The stamp's height is worldToDepth(y) (40 world units a step): the middle of the
-		// texel's step, so the stamp's height test passes there.
+		// The middle of the texel's step, so the stamp's height test passes.
 		const bool coarse = passes < 3;
 		const int step  = coarse ? 6 : 1;
 		const int depth = pos.getDepth(s, t);
@@ -118,9 +111,7 @@ static void goop_clean_sweep()
 	}
 }
 
-// Development: the goop counters as the game reads them (TPollutionManager::getPollutionDegree,
-// each layer's and each counted object's counter), written to out; 0 without a goop manager.
-// Wrapped counters print negative. Game objects are 4-byte aligned; the reads are 32-bit.
+// Writes the goop counters to out; 0 without a goop manager. Wrapped counters print negative.
 static bool goop_readable(const void* p, unsigned long size)
 {
 	const unsigned long a = (unsigned long)p;
@@ -157,9 +148,8 @@ extern "C" unsigned sunshine_goop_state(char* out, unsigned size)
 	if (n < (int)size)
 		n += snprintf(out + n, size - n, " total %d cleaned-below %u cleaned-all %d", (int)total, TMapEventSink::mCleanedDegree,
 		              pollution->cleanedAll() ? 1 : 0);
-	// The goop maps the CPU reads (isPolluted, getPollutedPosNear, cleaned): per layer, texels above
-	// its polluted threshold, those of them in rows 448 and below, and a byte sum. The maps are
-	// I8 tiles of 8x4 texels, so rows 448 and below are the bytes from 448 * width on.
+	// Per layer: texels above its polluted threshold, those in rows 448 and below, and a byte sum. The maps are
+	// I8 tiles of 8x4 texels, so rows 448 and below start at 448 * width.
 	if (n < (int)size)
 		n += snprintf(out + n, size - n, " maps");
 	for (int i = 0; i < layers && n < (int)size; ++i) {

@@ -1,10 +1,6 @@
 #!/bin/bash
-# Builds the PortMaster port folder (the layout a ports/sunshine pull request uses)
-# and an installable sunshine.zip from an aarch64 build directory. The committed
-# packaging/ports/sunshine/sunshine/programs.list ships as sunshine/programs.list so the
-# game builds those shaders in the background before they are first drawn; PROGRAM_LIST
-# replaces it with another list.
 # Usage: [PROGRAM_LIST=FILE] tools/package-portmaster.sh BUILD_DIR OUTPUT_DIR
+# Writes the port folder and sunshine.zip. PROGRAM_LIST replaces the packaged programs.list.
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -29,24 +25,22 @@ port="$out/sunshine"
 for binary in sunshine sunshine-setup; do
     [ -f "$build/$binary" ] || { echo "missing $build/$binary; build the sunshine and sunshine-setup targets" >&2; exit 1; }
 done
-# The catalogue images are device captures of the game, kept out of the repository.
+# The images are captures of the game and stay out of the repository.
 for image in screenshot.jpg cover.jpg; do
     [ -f "$root/packaging/ports/sunshine/$image" ] || { echo "missing packaging/ports/sunshine/$image (640x480 JPEG from a device capture)" >&2; exit 1; }
 done
 
 rm -rf "${port:?}" "${out:?}/sunshine.zip"
 cp -R "$root/packaging/ports/sunshine" "$port"
-# PortMaster ships scripts without the executable bit; the launcher sets it at run time.
+# PortMaster ships scripts without the executable bit.
 chmod 644 "$port/Super Mario Sunshine.sh" "$port/sunshine/sunshine-prepare"
-# The symbol table stays: crash reports in log.txt name the functions.
+# Crash reports in log.txt need the symbol table.
 "$strip" --strip-debug -o "$port/sunshine/sunshine.aarch64" "$build/sunshine"
 "$strip" -o "$port/sunshine/sunshine-setup" "$build/sunshine-setup"
 cp "$root/tools/assets/GMSE01-gamedata.sha1" "$port/sunshine/sunshine-gamedata.sha1"
-# The version and commit the game prints, so a log names the package even when the game never ran.
 sed -n 's/^extern const char sunshine_port_version\[\] = "\(.*\)";$/\1/p' "$build/sunshine_version.cpp" > "$port/sunshine/VERSION"
 [ -s "$port/sunshine/VERSION" ] || { echo "no version in $build/sunshine_version.cpp" >&2; exit 1; }
 [ -z "${PROGRAM_LIST:-}" ] || cp "$PROGRAM_LIST" "$port/sunshine/programs.list"
-# .gitignore excludes gamefiles/, so the folder and its note come from here.
 mkdir "$port/sunshine/gamefiles" "$port/sunshine/licenses"
 cp "$root/tools/assets/gamefiles-README.txt" "$port/sunshine/gamefiles/README.txt"
 cp "$root/LICENSE" "$port/sunshine/licenses/LICENSE.sunshine.txt"
@@ -57,8 +51,7 @@ starlet=$(sed -n 's/^SMS_STARLET_DIR:PATH=//p' "$build/CMakeCache.txt")
 cp "$starlet/LICENSE" "$port/sunshine/licenses/LICENSE.starlet.txt"
 cp "$starlet/third_party/zstd/LICENSE" "$port/sunshine/licenses/LICENSE.zstd.txt"
 
-# PortMaster's release zips keep the launcher at the root and move the catalogue
-# files into the port folder, with the README renamed after the port.
+# PortMaster's zips keep the launcher at the root and the catalogue files in the port folder.
 stage=$(mktemp -d)
 trap 'rm -rf "${stage:?}"' EXIT
 cp "$port/Super Mario Sunshine.sh" "$stage/"

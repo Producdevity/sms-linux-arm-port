@@ -1,5 +1,4 @@
-# Host tests of this port's own code. Part of the build with BUILD_TESTING; on a development
-# machine they also build alone: cmake -S tests -B build/host-tests && ctest --test-dir build/host-tests
+# Also builds alone: cmake -S tests -B build/host-tests
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   cmake_minimum_required(VERSION 3.24)
   project(SunshineHostTests LANGUAGES CXX)
@@ -8,7 +7,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   enable_testing()
 endif()
 include(CheckCXXCompilerFlag)
-# Undefined shifts stop the tests; the compilers' usual results would hide them.
+# Undefined shifts must stop the tests.
 check_cxx_compiler_flag("-fsanitize=shift -fsanitize-trap=shift" SMS_TRAPS_SHIFTS)
 set(sms_src "${CMAKE_CURRENT_SOURCE_DIR}/../src")
 add_executable(sms_pixel_metric_tests pixel_metric_tests.cpp "${sms_src}/graphics/pixel_metric.cpp")

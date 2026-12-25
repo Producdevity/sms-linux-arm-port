@@ -6,14 +6,12 @@
 
 namespace sms::platform {
 
-// The audio DSP reads main memory as big-endian 16-bit words. This build keeps the structures it
-// shares with the DSP in host byte order, so each DMA converts them field by field: 16-bit fields
-// are host words, and a 32-bit field is two words with the high one first.
+// The DSP reads big-endian 16-bit words, and the game keeps its structures in host order. 16-bit fields are
+// host words; a 32-bit field is two words, the high one first.
 enum class DspData { samples, voice, effects, table };
 
-// Word index of the first half of a 32-bit field: in a voice block from its start
-// (JASystem::DSPInterface::DSPBuffer: 0x068-0x077 and 0x10C-0x11F), in the effect-line table
-// (FXBuffer, 0x20 bytes per line: the ring buffer at 0x04), or anywhere in a table of u32.
+// The first half of a 32-bit field in a voice block (DSPBuffer 0x068-0x077, 0x10C-0x11F), in the effect-line
+// table (FXBuffer, 0x20 bytes per line: 0x04) or in a table of u32.
 inline bool dsp_wide_field(DspData data, std::uint32_t word) {
     switch (data) {
     case DspData::samples: return false;
@@ -32,7 +30,6 @@ inline void swap_halves(std::uint16_t* words, std::uint32_t count, std::uint32_t
     for (std::uint32_t i = from; i < to && i + 1 < count; i += step) std::swap(words[i], words[i + 1]);
 }
 
-// The fields dsp_wide_field names.
 inline void swap_wide_fields(DspData data, std::uint16_t* words, std::uint32_t count) {
     switch (data) {
     case DspData::samples: return;

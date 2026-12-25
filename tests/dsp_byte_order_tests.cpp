@@ -1,4 +1,3 @@
-// Host tests of the DSP DMA conversion between host-order structures and the microcode's words.
 #include "platform/dsp_byte_order.hpp"
 
 #include <cstdio>
@@ -91,7 +90,7 @@ void tables_and_samples() {
 
 }
 
-// swap_wide_fields against the field map, word by word, for every length of a DMA from a block start.
+// For every length of a DMA from a block start.
 void wide_fields_match_map() {
     for (DspData data : {DspData::samples, DspData::voice, DspData::effects, DspData::table}) {
         for (std::uint32_t count = 0; count <= 0x120; ++count) {

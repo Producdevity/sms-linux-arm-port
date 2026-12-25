@@ -1,7 +1,3 @@
-# The console underneath the game. Starlet's SDK modules provide the OS, disc, controllers, ARAM,
-# audio interface, memory card, THP decoding and the GX hardware layer; sms-pc-port (MIT) provides
-# the resource byte-order converters, the Gekko-exact maths and the DSP's software mixer; this port
-# binds them (src/platform, src/graphics).
 find_package(Threads REQUIRED)
 set(sms_pc_port_platform
   "${SMS_PC_PORT}/platform/endian/endian_dispatch.cpp" "${SMS_PC_PORT}/platform/endian/endian_game.cpp"

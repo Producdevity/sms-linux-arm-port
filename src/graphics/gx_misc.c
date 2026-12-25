@@ -1,6 +1,4 @@
-/* The GX calls Starlet's gx_fifo leaves to the port (its gx_fifo.md): those that write through
- * the decompilation's own __GXData, as GXMisc.c has them, and the performance counters, which
- * Starlet's GPU does not model (the pixel counter is src/graphics/pixel_metric_renderer.hpp). */
+/* The GX calls that starlet::gx_fifo leaves to the port, as in GXMisc.c. */
 #include <dolphin/gx.h>
 #include <dolphin/os.h>
 
@@ -9,7 +7,7 @@
 unsigned sunshine_pixel_metric_clear(void);
 unsigned sunshine_pixel_metric_read(void);
 
-/* starlet::gx_fifo's GpuSetup::flush_dirty_state: GXFlush's work on the game's own GX state. */
+/* starlet::gx_fifo's GpuSetup::flush_dirty_state. */
 void sunshine_gx_flush_dirty_state(void)
 {
 	if (gx->dirtyState) {
@@ -64,9 +62,7 @@ void GXTexModeSync(void)
 	gx->bpSent = 0;
 }
 
-/* The pixel engine's counters. The game reads one of them: the goop counters (TPollutionCounterBase)
- * read the blend unit's input, clr_pixels_in, after drawing a goop layer or a goop-covered object.
- * The other counters read 0. */
+/* The game reads only clr_pixels_in, for the goop counters. */
 void GXSetGPMetric(GXPerf0 perf0, GXPerf1 perf1) { (void)perf0; (void)perf1; }
 void GXClearGPMetric(void) {}
 void GXClearPixMetric(void)

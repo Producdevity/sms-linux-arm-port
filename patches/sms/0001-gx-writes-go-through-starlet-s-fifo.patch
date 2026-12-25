@@ -6,13 +6,12 @@ diff --git a/libs/dolphin/include/dolphin/gx/GXVert.h b/libs/dolphin/include/dol
 index 3221c4b..dd8f85b 100644
 --- a/libs/dolphin/include/dolphin/gx/GXVert.h
 +++ b/libs/dolphin/include/dolphin/gx/GXVert.h
-@@ -22,10 +22,26 @@ typedef union {
+@@ -22,10 +22,25 @@ typedef union {
  	f64 f64;
  } PPCWGPipe;
  
 -#ifdef __MWERKS__
 +#ifdef TARGET_PC
-+/* The write-gather pipe appends big-endian command bytes to Starlet's GX FIFO. */
 +#include <starlet/compat/gx_fifo.h>
 +#undef GXWGFifo
 +/* The SDK's matrix writers take the pipe's address as a destination they ignore. */
@@ -34,7 +33,7 @@ index 3221c4b..dd8f85b 100644
  #endif
  
  #if DEBUG
-@@ -44,37 +60,37 @@ volatile PPCWGPipe GXWGFifo : GXFIFO_ADDR;
+@@ -44,37 +59,37 @@ volatile PPCWGPipe GXWGFifo : GXFIFO_ADDR;
  // inline functions
  
  #define FUNC_1PARAM(name, T)                                                   \
@@ -113,7 +112,7 @@ index 6945b5b..3162b82 100644
  	gx->pad0       = 0;
  	GXSetMisc(GX_MT_XF_FLUSH, 0);
 +#ifdef TARGET_PC
-+	/* Register writes land in plain memory; the command stream carries the state. */
++	/* The command stream carries the state; register writes land in plain memory. */
 +	{
 +		static u32 piRegs[0x40], cpRegs[0x40], peRegs[0x40], memRegs[0x40];
 +		__piReg  = piRegs;
@@ -183,13 +182,12 @@ diff --git a/libs/dolphin/src/gx/__gx.h b/libs/dolphin/src/gx/__gx.h
 index 428d263..f039a1b 100644
 --- a/libs/dolphin/src/gx/__gx.h
 +++ b/libs/dolphin/src/gx/__gx.h
-@@ -1,10 +1,17 @@
+@@ -1,10 +1,16 @@
  #include "dolphin/gx/GXStruct.h"
  #include "dolphin/gx/GXVerify.h"
  
 +#ifdef TARGET_PC
-+/* GX_WRITE_* from starlet/compat/gx_fifo.h (through GXVert.h). Addresses the GX reads are
-+ * the 32-bit physical addresses of game memory. */
++/* The GX reads 32-bit physical addresses. */
 +#undef GX_WRITE_U32
 +#define GX_WRITE_U32(ui) starlet_gx_u32((uint32_t)(uintptr_t)(ui))
 +#else

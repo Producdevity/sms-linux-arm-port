@@ -29,8 +29,7 @@ namespace {
 
 using Clock = std::chrono::steady_clock;
 
-// Super Mario Sunshine's counter tokens (MarDirectorSetup2.cpp): TPollutionCounterLayer
-// 0x7e..0x91, TPollutionCounterObj 0x92..0xa5. Only their callbacks read the counter.
+// MarDirectorSetup2.cpp: TPollutionCounterLayer 0x7e..0x91, TPollutionCounterObj 0x92..0xa5.
 constexpr unsigned first_counter_token = 0x7e, last_counter_token = 0xa5;
 
 struct IntervalResult {
@@ -38,19 +37,17 @@ struct IntervalResult {
     const char* unsupported = nullptr;
 };
 
-// Shared by the GPU thread, which publishes each counted interval under the token that ends it,
-// and the guest's draw-sync interrupt, which takes it for that token's callback. Each token the
-// GPU thread passes raises one interrupt, after its interval is published, so the two pair up.
+// The GPU thread publishes an interval before it raises its token's interrupt, so the callback always finds
+// it.
 struct Shared {
     std::mutex mutex;  // by_token
     std::array<std::deque<IntervalResult>, last_counter_token - first_counter_token + 1> by_token;
-    // Guest side: the sequence for the next clear, and the draw-sync callback running now (on
-    // the interrupt thread, with the token's interval when it ended one).
+    // Guest side: the sequence for the next clear, and the interval of the callback that runs now.
     std::uint32_t next_seq = 1;
     bool delivering = false, delivered = false;
     IntervalResult current;
     std::atomic<starlet::sdk::GXDrawSyncCallback> game_callback{nullptr};
-    // Development (SMS_GOOP_LOG): counted intervals a callback read.
+    // SMS_GOOP_LOG: counted intervals a callback read.
     std::atomic<std::uint64_t> reads{0};
 };
 
@@ -63,13 +60,12 @@ bool log_enabled() {
     static const bool on = std::getenv("SMS_GOOP_LOG") != nullptr;
     return on;
 }
-// Development: every goop copy the CPU computes is rendered and read back by the GPU as well and
-// compared, waiting for the readback.
+// SMS_GOOP_VERIFY compares every CPU-computed goop copy with the GPU's.
 bool verify_enabled() {
     static const bool on = std::getenv("SMS_GOOP_VERIFY") != nullptr;
     return on;
 }
-// One CPU-computed goop copy in this many per texture is checked against the GPU's.
+// One copy in this many per texture is checked against the GPU's.
 constexpr unsigned copies_per_check = 150;
 std::uint64_t mix(std::uint64_t h, std::uint64_t v) { return (h ^ v) * 0x100000001b3ull; }
 
@@ -85,8 +81,6 @@ void note_once(const char* what) {
 
 }  // namespace
 
-// A CPU copy of an I8 texture the counted draws sample, decoded from its memory, which Starlet
-// writes each copy back to (Renderer::write_back).
 struct Shadow {
     std::uint32_t address = 0;
     int width = 0, height = 0;
@@ -95,8 +89,8 @@ struct Shadow {
     MetricTexture metric;
     std::uint64_t generation = 0;       // advances whenever texels change
     std::uint64_t used_frame = 0, checked_frame = ~0ull, refreshed_frame = 0;
-    // Copies into it (PixelMetricRenderer::Impl::copy): the last one Starlet reads back, and the
-    // CPU result a readback is to confirm; a CPU result that differed ends CPU copies here.
+    // The last copy Starlet reads back, and the CPU result it is to confirm. A result that differed ends CPU
+    // copies here.
     std::uint64_t last_write_back = 0;
     GoopCopyCheck check;
     bool cpu_off = false;
@@ -106,11 +100,9 @@ struct Shadow {
 
 struct PixelMetricRenderer::Impl final : MetricTextures {
     starlet::gx_fifo::Renderer& inner;
-    // GPU thread.
     std::uint32_t seq = 0;
     bool open = false;
     IntervalResult interval;
-    // The decoder's state, as the last draw saw it, and its token register when the interval opened.
     const starlet::gx::State* state = nullptr;
     std::uint32_t open_token_word = 0;
     std::unordered_map<std::uint32_t, Shadow> shadows;
@@ -119,15 +111,12 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
     std::uint64_t frame = 0, next_refresh_frame = 0;
     std::array<std::uint32_t, 256> bp{};
     std::vector<MetricVertex> vertices;
-    // The counted draws repeat every frame: their vertices are decoded once.
+    // The counted draws repeat every frame, so their vertices are decoded once.
     starlet::gx::VertexCache vertex_cache{starlet::gx::VertexCacheLimits{4u << 20, 256}};
     std::uint64_t intervals = 0, draws = 0, cache_hits = 0, refreshes = 0, stats_frame = 0;
-    // The draws since the last copy, while a copy of them is a function of one texture's texels:
-    // Super Mario Sunshine's goop pass (PollutionCount.cpp countTexDegree) without stamps is
-    // drawBlack (one colour) and then the counted drawTex of the layer's map at 1:1 through the
-    // layer's TEV, and its copy back into the map is a 256-entry table over the map's bytes. The
-    // CPU makes that copy's bytes; Starlet keeps rendering it and reads nothing back. Stamps
-    // (cleaning, regrowth, models) and anything else make the pass "other": Starlet reads it back.
+    // A goop pass without stamps (PollutionCount.cpp countTexDegree) maps each byte of the layer through a
+    // 256-entry table, so the CPU can make the copy's bytes. Any other draw makes the pass "other", and
+    // Starlet reads it back.
     enum class Pass { fresh, black, base, other };
     Pass pass = Pass::fresh;
     starlet::gx::PixelColor black{};
@@ -138,8 +127,7 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
     std::shared_ptr<const starlet::gx::PixelSnapshot> pass_pixel;
     std::unordered_map<std::uint64_t, std::array<std::uint8_t, 256>> copy_tables;
     std::uint64_t cpu_copies = 0, gpu_copies = 0, checks = 0, differed = 0, unchecked = 0;
-    // Why goop copies went to the GPU: the pass had other draws (stamps), an earlier copy was
-    // still being read back, the copy did not match the pass, or it was a check.
+    // Why goop copies went to the GPU.
     std::uint64_t gpu_stamped = 0, gpu_pending = 0, gpu_unmatched = 0, gpu_checks = 0;
     double count_ms = 0;
     Clock::time_point stats_at = Clock::now();
@@ -164,11 +152,8 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         shadows.erase(it);
     }
 
-    // MetricTextures: the texture's CPU copy, from memory. Its copies are written back there (the
-    // game's CPU reads them as well), so memory holds the texture the GPU samples, up to the copy
-    // whose readback is still in flight. Each refresh recounts the draws that sample it: one
-    // texture at a time, the stalest first, and texels / 16384 frames apart (16 for a 512 x 512
-    // map), so the counts trail the goop by a fraction of a second.
+    // Refreshes one texture at a time, the stalest first, texels / 16384 frames apart (16 for a 512x512 map).
+    // The counts trail the goop by a fraction of a second.
     const MetricTexture* texture(std::uint32_t address, int width, int height) override {
         if (width % 8 || height % 4) return nullptr;
         const std::size_t size = std::size_t(width) * std::size_t(height);
@@ -212,7 +197,6 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         return &it->second.metric;
     }
 
-    // A token ended the open interval: publish it under that token for its callback.
     void close_interval(std::uint16_t token) {
         open = false;
         ++intervals;
@@ -220,7 +204,7 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         Shared& sh = shared();
         std::lock_guard<std::mutex> lock(sh.mutex);
         auto& queue = sh.by_token[token - first_counter_token];
-        if (queue.size() >= 8) queue.pop_front();  // its interrupts stopped (none observed)
+        if (queue.size() >= 8) queue.pop_front();  // its interrupts stopped
         queue.push_back(interval);
     }
 
@@ -293,7 +277,7 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         cached_quads.emplace(key, result.quads);
     }
 
-    // Writes the source colour as it is (blend off or ONE/ZERO) into an RGB8 EFB without fog or Z texture.
+    // The source colour reaches an RGB8 EFB unchanged.
     static bool writes_source(const starlet::gx::State& state, const starlet::gx::PixelSnapshot& pixel) {
         const auto& plan = pixel.plan();
         if (plan.format != starlet::gx::PixelFormat::rgb8 || !plan.color_write) return false;
@@ -359,8 +343,7 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         else if (pass == Pass::black) pass = base_draw(state, draw) ? Pass::base : Pass::other;
         else pass = Pass::other;
     }
-    // The copy's byte for each texel byte of the base draw's texture, through its TEV, alpha test
-    // and blend over drawBlack's colour, then the copy's encoding; null where the model refuses.
+    // The copy's byte for each texel byte, or null where the model refuses.
     const std::array<std::uint8_t, 256>* copy_table(const starlet::gx::TextureCopy& copy) {
         const std::uint64_t key = mix(mix(pass_key, copy.format), std::uint64_t(copy.luminance) << 1 | std::uint64_t(copy.rgba6));
         const auto found = copy_tables.find(key);
@@ -425,14 +408,13 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
                 s.next.resize(bytes);
                 for (std::size_t i = 0; i < bytes; ++i) s.next[i] = (*table)[destination[i]];
                 if (verify_enabled() || ++s.since_check >= copies_per_check) {
-                    // Starlet renders and reads this one back; the next copy compares.
+                    // Starlet reads this one back; the next copy compares.
                     s.since_check = 0;
                     ++gpu_checks;
                     s.check.prediction.swap(s.next);
                     if (verify_enabled()) s.input.assign(destination, destination + bytes);
                     s.check.start(Clock::now());
                 } else {
-                    // The counts read memory at their own pace (texture()), as for copies Starlet makes.
                     inner.copy_texture_with_contents(copy, destination, bytes, address, s.next.data());
                     ++cpu_copies;
                     return;
@@ -503,7 +485,7 @@ void PixelMetricRenderer::draw(const starlet::gx::State& state, const starlet::g
     g.state = &state;
     const std::uint32_t seq = state.bp(0x57) & 0xffffff;
     if (seq != 0 && seq != g.seq) {
-        // A new clear: the interval before it, if no token ended it, is never read.
+        // An interval that no token ended is never read.
         g.seq = seq;
         g.open = true;
         g.interval = {};
@@ -524,8 +506,7 @@ void PixelMetricRenderer::draw(const starlet::gx::State& state, const starlet::g
 }
 
 void PixelMetricRenderer::wait_until_idle() {
-    // Draw-done and tokens. The decoder has applied the token's BP write already; a draw-done
-    // leaves the token register as it was and the interval open.
+    // The decoder has already applied the token's BP write. A draw-done leaves the interval open.
     Impl& g = *impl_;
     if (g.open && g.state && g.state->bp(0x48) != g.open_token_word)
         g.close_interval(std::uint16_t(g.state->bp(0x48) & 0xffff));
@@ -580,8 +561,7 @@ void PixelMetricRenderer::print_stats(const starlet::gx_fifo::GpuCounters& gpu) 
 
 namespace {
 
-// Wraps the game's draw-sync callback (registered once, at TApplication::initialize) so that
-// GXReadPixMetric knows which token's callback is running.
+// Wraps the game's draw-sync callback, so GXReadPixMetric knows which token is running.
 void metric_draw_sync(std::uint16_t token) {
     auto& sh = sms::graphics::shared();
     sh.delivering = true;
@@ -604,7 +584,7 @@ void metric_draw_sync(std::uint16_t token) {
 extern "C" unsigned sunshine_pixel_metric_clear(void) {
     auto& sh = sms::graphics::shared();
     if (!sh.game_callback.load(std::memory_order_acquire)) {
-        // No draw-sync interrupt runs between taking the game's callback and storing it.
+        // No draw-sync interrupt may run between taking the callback and storing it.
         const starlet::sdk::BOOL enabled = OSDisableInterrupts();
         const starlet::sdk::GXDrawSyncCallback game = GXSetDrawSyncCallback(metric_draw_sync);
         if (game && game != metric_draw_sync) sh.game_callback.store(game, std::memory_order_release);

@@ -134,7 +134,7 @@ def prepare(source, output, lock_path, series_path):
                         str(source), str(stage)], check=True, capture_output=True)
         git(stage, "checkout", "--quiet", "--detach", revision)
         for patch in patches:
-            # sms-pc-port applies its series with patch(1), which tolerates offsets and fuzz.
+            # patch(1) tolerates offsets and fuzz, which sms-pc-port's series needs.
             subprocess.run(["patch", "-p1", "--batch", "--forward", "--quiet", "-d", str(stage), "-i", str(patch)],
                            check=True, capture_output=True)
         # patch(1) keeps a .orig copy of each file it fuzzed.

@@ -1,11 +1,10 @@
-// The Super Mario Sunshine executable: the host application running the game's main().
 #include "application/host_app.hpp"
 
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
 
-// The game's void main(void), renamed by sms-pc-port's port_compat.h.
+// The game's main, renamed by sms-pc-port's port_compat.h.
 void SMS_main();
 extern const char sunshine_port_version[];
 
@@ -26,8 +25,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "sunshine: %s\n", error.what());
         status = 1;
     }
-    // The game's static objects point into its arena; the console never destroys them, so
-    // neither does this process.
+    // The game's static objects must not be destroyed: they point into its arena.
     std::fflush(nullptr);
     std::_Exit(status);
 }

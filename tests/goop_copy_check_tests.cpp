@@ -1,4 +1,3 @@
-// Host tests of the check of CPU-made goop copies.
 #include "graphics/goop_copy_check.hpp"
 
 #include <cstdio>

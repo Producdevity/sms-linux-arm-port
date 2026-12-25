@@ -1,7 +1,5 @@
-/* The SDK structures the game shares with Starlet's modules, which must have Starlet's layout:
- * Starlet writes them (OSCreateThread fills an OSThread the game allocated). Expanded once against
- * the decompilation's headers (src/compat/sdk_layout_game.cpp) and once against Starlet's
- * (src/platform/sdk_layout.cpp); startup compares the two. */
+/* Structures that the game shares with Starlet. Expanded once against each side's headers; startup
+ * compares the two. */
 SDK_SIZE(OSContext)
 SDK_SIZE(OSThreadQueue)
 SDK_SIZE(OSThread)

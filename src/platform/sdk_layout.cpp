@@ -1,4 +1,3 @@
-// Compares the SDK layouts the game compiled with Starlet's (src/compat/sdk_layout_list.h).
 #define STARLET_SDK_TYPES_ONLY
 #include "starlet/sdk/ar.h"
 #include "starlet/sdk/card.h"

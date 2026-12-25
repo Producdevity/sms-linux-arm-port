@@ -8,11 +8,10 @@ add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
 include(CTest)
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-# Probe builds only: development hooks (src/dev). The package script refuses such builds.
+# Off in releases: the package script refuses such builds.
 option(SMS_DEV_TOOLS "Build the development hooks" OFF)
 
-# The generated, patched decompilation. SMS_DECOMP_DIR overrides it with a
-# working tree during patch development.
+# SMS_DECOMP_DIR replaces the generated decompilation by a working tree.
 set(SMS_DECOMP_DIR "" CACHE PATH "Use this decompilation tree instead of preparing the pinned one")
 if(SMS_DECOMP_DIR)
   set(SMS_DECOMP "${SMS_DECOMP_DIR}")
@@ -31,8 +30,6 @@ else()
   file(GLOB sms_patches CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/patches/sms/*.patch")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${sms_patches})
 endif()
-# sms-pc-port (MIT): the compatibility headers, resource converters and Gekko maths the
-# patch series relies on.
 set(SMS_PC_PORT "${CMAKE_SOURCE_DIR}/third_party/sms-pc-port")
 
 foreach(module Setup Profile Starlet Decomp Platform Audio Application)

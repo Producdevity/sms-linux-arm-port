@@ -13,7 +13,7 @@ index 02839ce..3e2ecbd 100644
 -	long msgCount;
 -	long firstIndex;
 -	long usedCount;
-+	/* long is 64 bits on the host; the SDK's counts are 32 bits, as in Starlet's OS. */
++	/* 32 bits, as on the console. */
 +	s32 msgCount;
 +	s32 firstIndex;
 +	s32 usedCount;
@@ -29,7 +29,7 @@ index 631c721..052a4a9 100644
  	/*0x304*/ u8* stackBase;
  	/*0x308*/ u32* stackEnd;
 +#ifdef TARGET_PC
-+	/* Starlet's OS fills OSThread with the later SDK's layout, which ends with these. */
++	/* Fields of the later SDK, which Starlet's OS fills. */
 +	s32 error;
 +	void* specific[2];
 +#endif

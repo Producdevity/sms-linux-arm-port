@@ -1,4 +1,4 @@
-// Host tests of the blend-input counter model against hand-computed counts.
+// The expected counts are computed by hand.
 #include "graphics/pixel_metric.hpp"
 
 #include <chrono>
@@ -27,8 +27,7 @@ void put_float(std::vector<std::uint32_t>& xf, std::size_t address, float value)
 
 constexpr std::uint32_t texture_address = 0x00100000;
 
-// GX state as the goop counters set it up: a W x H orthographic pass where one unit is one pixel,
-// one texture coordinate from TEX0 through the identity matrix, TEXMAP0 an I8 W x H texture.
+// GX state as the goop counters set it up: orthographic, one unit per pixel, TEXMAP0 an I8 W x H texture.
 struct Setup {
     std::vector<std::uint32_t> bp = std::vector<std::uint32_t>(256);
     std::vector<std::uint32_t> xf = std::vector<std::uint32_t>(0x1058);
@@ -93,7 +92,7 @@ MetricVertex vertex(float x, float y, float s, float t, std::uint8_t pos_row = 0
     return v;
 }
 
-// drawTex: GX_QUADS over the w x h rectangle with texture coordinates 0..1, as two triangles.
+// GX_QUADS as two triangles.
 MetricCount count_quad(Setup& s, float w, float h) {
     const MetricVertex v[4] = {vertex(0, 0, 0, 0), vertex(w, 0, 1, 0), vertex(w, h, 1, 1), vertex(0, h, 0, 1)};
     const std::uint16_t indices[6] = {0, 1, 2, 0, 2, 3};
@@ -104,14 +103,13 @@ MetricCount count_quad(Setup& s, float w, float h) {
     return count;
 }
 
-// The layer counter's TEV (PollutionCount.cpp initGXforPollutionLayer): REG0 holds the step, REG1
-// the threshold.
+// PollutionCount.cpp initGXforPollutionLayer: REG0 holds the step, REG1 the threshold.
 void layer_tev(Setup& s, int type, int threshold, int step) {
     s.tev_register(1, step);
     s.tev_register(2, threshold);
     const std::uint32_t compare = 3u << 16 | 1u << 19;  // TB_COMPARE, GT, clamp, R8, TEVPREV
     if (type == 0) {
-        // Below the threshold the texel shrinks by the step: COMP_R8_GT(C1, TEXC, C0, 0), then TEXC - CPREV.
+        // Below the threshold the texel shrinks by the step.
         s.bp[0x00] = 1 | 1u << 10;
         s.bp[0x28] = 1u << 6 | 1u << 18;
         s.bp[0xc0] = 15u | 2u << 4 | 8u << 8 | 4u << 12 | compare;
@@ -119,7 +117,7 @@ void layer_tev(Setup& s, int type, int threshold, int step) {
         s.bp[0xc2] = 8u | 15u << 4 | 15u << 8 | 0u << 12 | 1u << 18 | 1u << 19;
         s.bp[0xc3] = 4u << 4 | 7u << 7 | 7u << 10 | 0u << 13 | 1u << 18 | 1u << 19;
     } else if (type == 7) {
-        // Above the threshold the texel grows: COMP_R8_GT(TEXC, C1, C0, 0), then TEXC + CPREV.
+        // Above the threshold the texel grows.
         s.bp[0x00] = 1 | 1u << 10;
         s.bp[0x28] = 1u << 6 | 1u << 18;
         s.bp[0xc0] = 15u | 2u << 4 | 4u << 8 | 8u << 12 | compare;
@@ -215,8 +213,7 @@ void test_layer_grow_and_decay_types() {
 }
 
 void test_object_transform() {
-    // TPollutionCounterObj: PNMTX0 = scale 1/32, rotation -90 degrees about X, translation -min/32,
-    // so world (x, y, z) lands on pixel ((x - minX) / 32, (z - minZ) / 32).
+    // TPollutionCounterObj: world (x, y, z) lands on pixel ((x - minX) / 32, (z - minZ) / 32).
     Setup s(8, 8);
     const float min_x = 640, min_z = -320;
     for (int i = 0; i < 12; ++i) put_float(s.xf, std::size_t(i), 0.0f);
@@ -297,7 +294,7 @@ void test_primitive_triangles() {
 }
 
 void test_cache_key() {
-    // The key follows what the count reads and ignores the rest of the GX state.
+    // The key ignores GX state that the count does not read.
     Setup s(8, 8);
     layer_tev(s, 0, 50, 10);
     const MetricVertex v[4] = {vertex(0, 0, 0, 0), vertex(8, 0, 1, 0), vertex(8, 8, 1, 1), vertex(0, 8, 0, 1)};
@@ -324,8 +321,7 @@ void test_cache_key() {
     EXPECT_EQ(key(1) == base, false);
 }
 
-// Per-pixel reference of the coverage rule (Dolphin's 28.4 rounding, top-left fill) for
-// screen-space triangles over a texture sampled 1:1, counting quads per triangle.
+// Reference: Dolphin's 28.4 rounding and top-left fill rule, pixel by pixel.
 std::uint64_t reference_quads(const std::vector<std::uint8_t>& tex, int size, const float (*xy)[2], int triangles) {
     const auto iround = [](float x) { const int t = int(x); return (x - float(t)) >= 0.5f ? t + 1 : t; };
     std::uint64_t quads = 0;
@@ -376,12 +372,12 @@ void test_random_triangles_match_reference() {
     Textures textures(s);
     MetricCount c;
     count_triangles(r, v.data(), v.size(), indices.data(), indices.size(), textures, c);
-    // The scissor keeps both inside the 64x64 pass, where each pixel samples its own texel.
+    // Each pixel samples its own texel inside the 64x64 pass.
     EXPECT_EQ(c.unsupported == nullptr, true);
     EXPECT_EQ(c.quads, reference_quads(s.texels, size, reinterpret_cast<const float(*)[2]>(xy.data()), triangles));
 }
 
-// A 512 x 512 layer drawn 1:1 (Sirena's goop map): every row samples inside the texture.
+// A 512x512 layer drawn 1:1 (Sirena's goop map).
 void test_large_layer_matches_reference() {
     const int size = 512;
     Setup s(size, size);
@@ -399,8 +395,7 @@ void test_large_layer_matches_reference() {
 }
 
 void test_two_lookups_match_one() {
-    // Two stages reading the texture through two identical coordinates take the general
-    // per-pixel path; the count equals the one-lookup path's.
+    // Two identical coordinates take the per-pixel path.
     Setup one(16, 16);
     layer_tev(one, 0, 50, 10);
     for (int i = 0; i < 16; ++i) one.texel(i, 15 - i, 20 + 13 * i);

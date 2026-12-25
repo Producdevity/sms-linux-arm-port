@@ -1,12 +1,6 @@
-// GXReadPixMetric for Super Mario Sunshine's goop counters (PollutionCount.cpp). The game clears the
-// counter, draws, and reads it in the callback of the draw-sync token that follows. This renderer
-// sits in front of Starlet's on the GPU thread: it counts the draws between the clear and the token
-// with the CPU model of pixel_metric.hpp and publishes the count under that token before its
-// interrupt is raised; the callback reads it. The goop textures are EFB copies that Starlet keeps
-// on the GPU; this renderer has Starlet write them back to memory as well (the game's CPU reads
-// them: TPollutionLayer::isPolluted), and the model reads CPU copies of that memory, refreshed one
-// texture at a time. The counts therefore trail the game's goop by a fraction of a second;
-// nothing waits for the GPU.
+// GXReadPixMetric for the goop counters (PollutionCount.cpp). Counts the draws between the clear and the next
+// draw-sync token on the CPU and publishes the count before the token's interrupt. Nothing waits for the GPU,
+// so counts trail the goop by a fraction of a second.
 #pragma once
 
 #include "starlet/gx_fifo/renderer.hpp"
@@ -59,11 +53,9 @@ private:
 
 }
 
-// Guest side, called from src/graphics/gx_misc.c.
 extern "C" {
-// GXClearPixMetric: the BP word to write (0x57, the pixel counter clear, carrying a sequence
-// number). The first call also wraps the game's draw-sync callback.
+// GXClearPixMetric: returns the BP word to write (0x57 with a sequence number).
 unsigned sunshine_pixel_metric_clear(void);
-// GXReadPixMetric's clr_pixels_in, in a draw-sync callback: the interval its token ended.
+// GXReadPixMetric's clr_pixels_in, in a draw-sync callback.
 unsigned sunshine_pixel_metric_read(void);
 }
