@@ -427,6 +427,21 @@ void test_two_lookups_match_one() {
     EXPECT_EQ(a.quads > 0, true);
 }
 
+void test_negative_register_is_scaled() {
+    Setup s(8, 8);
+    s.tev_register(1, -100 & 0x7ff);
+    s.bp[0x00] = 1 | 1u << 10;
+    s.bp[0x28] = 1u << 6 | 1u << 18;
+    s.bp[0xc0] = s.bp[0xc2] = 15u | 15u << 4 | 15u << 8 | 15u << 12 | 1u << 19;
+    s.bp[0xc1] = 1u << 4 | 7u << 7 | 7u << 10 | 7u << 13 | 1u << 20;  // A0 * 2, not clamped
+    s.bp[0xc3] = 0u << 4 | 7u << 7 | 7u << 10 | 4u << 13 | 1u << 19;  // TEXA + APREV
+    s.texel(1, 5, 200);
+    s.texel(5, 6, 201);
+    const MetricCount c = count_quad(s, 8, 8);
+    EXPECT_EQ(c.unsupported == nullptr, true);
+    EXPECT_EQ(c.quads, 1);
+}
+
 }  // namespace
 
 int main() {
@@ -447,6 +462,7 @@ int main() {
     test_random_triangles_match_reference();
     test_large_layer_matches_reference();
     test_two_lookups_match_one();
+    test_negative_register_is_scaled();
     if (failures) {
         std::printf("%d failure(s)\n", failures);
         return 1;

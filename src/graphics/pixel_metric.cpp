@@ -104,7 +104,7 @@ bool alpha_test(std::uint32_t test, int alpha) {
 int tev_regular(int a, int b, int c, int d, unsigned bias, unsigned sub, unsigned scale) {
     const int lerp = ((a << 8) + (b - a) * (c + (c >> 7))) << scale_left[scale];
     const int term = (lerp + (scale == 3 ? 0 : sub ? 127 : 128)) >> 8;
-    return (((d + bias_add[bias]) << scale_left[scale]) + (sub ? -term : term)) >> scale_right[scale];
+    return ((d + bias_add[bias]) * (1 << scale_left[scale]) + (sub ? -term : term)) >> scale_right[scale];
 }
 
 // The output alpha after the last stage, with stage s reading texel[s] when its lookup is enabled.
@@ -689,7 +689,7 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
         };
         const bool fast = pl.single && lookup_count == 1 && affine;
         // Row spans of the coverage test above: E(x) = A - B * x > 0 for each edge, with
-        // A = C + DX * (y << 4) and B = DY << 4. Pixels that pass mark their 2x2 quad.
+        // A = C + DX * (y << 4) and B = DY * 16. Pixels that pass mark their 2x2 quad.
         const auto floor_div = [](std::int64_t a, std::int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); };
         const std::int64_t C[3] = {C1, C2, C3}, DX[3] = {DX12, DX23, DX31}, DY[3] = {DY12, DY23, DY31};
         const int first_quad = minx >> 1;
@@ -699,7 +699,7 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
             for (int y = std::max(by, miny); y < std::min(by + 2, maxy); ++y) {
                 std::int64_t xs = minx, xe = maxx;
                 for (int e = 0; e < 3; ++e) {
-                    const std::int64_t A = C[e] + DX[e] * (std::int64_t(y) << 4), B = DY[e] << 4;
+                    const std::int64_t A = C[e] + DX[e] * (std::int64_t(y) << 4), B = DY[e] * 16;
                     if (B == 0) {
                         if (A <= 0) xe = xs;
                     } else if (B > 0) {
