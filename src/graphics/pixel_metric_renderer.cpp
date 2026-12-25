@@ -1,5 +1,6 @@
 #include "graphics/pixel_metric_renderer.hpp"
 
+#include "graphics/goop_copy_check.hpp"
 #include "graphics/pixel_metric.hpp"
 #include "starlet/gx/pixel.hpp"
 #include "starlet/gx/tev.hpp"
@@ -97,9 +98,10 @@ struct Shadow {
     // Copies into it (PixelMetricRenderer::Impl::copy): the last one Starlet reads back, and the
     // CPU result a readback is to confirm; a CPU result that differed ends CPU copies here.
     std::uint64_t last_write_back = 0;
-    bool checking = false, cpu_off = false;
+    GoopCopyCheck check;
+    bool cpu_off = false;
     unsigned since_check = 0;
-    std::vector<std::uint8_t> next, prediction, input;
+    std::vector<std::uint8_t> next, input;
 };
 
 struct PixelMetricRenderer::Impl final : MetricTextures {
@@ -404,10 +406,9 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         Shadow& s = it->second;
         const bool landed = s.last_write_back == 0 || inner.land_write_backs(s.last_write_back, verify_enabled());
         if (landed) s.last_write_back = 0;
-        if (s.checking) {
-            s.checking = false;
-            if (!landed || s.prediction.size() != bytes) ++unchecked;
-            else check(s, destination, bytes);
+        if (s.check.waiting()) {
+            if (const auto differ = s.check.finish(Clock::now(), landed, destination, bytes)) checked(s, destination, bytes, *differ);
+            else ++unchecked;
         }
         const bool single_byte = copy.format == 1 || copy.format == 7 || (copy.format >= 8 && copy.format <= 10);
         const bool matches = step == Pass::base && pass_texture == address && copy.x == 0 && copy.y == 0 &&
@@ -427,9 +428,9 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
                     // Starlet renders and reads this one back; the next copy compares.
                     s.since_check = 0;
                     ++gpu_checks;
-                    s.prediction.swap(s.next);
+                    s.check.prediction.swap(s.next);
                     if (verify_enabled()) s.input.assign(destination, destination + bytes);
-                    s.checking = true;
+                    s.check.start(Clock::now());
                 } else {
                     // The counts read memory at their own pace (texture()), as for copies Starlet makes.
                     inner.copy_texture_with_contents(copy, destination, bytes, address, s.next.data());
@@ -443,18 +444,16 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         if (inner.write_backs_issued() != before) s.last_write_back = inner.write_backs_issued();
         ++gpu_copies;
     }
-    void check(Shadow& s, const std::uint8_t* memory, std::size_t bytes) {
+    void checked(Shadow& s, const std::uint8_t* memory, std::size_t bytes, std::size_t differ) {
         ++checks;
-        std::size_t differ = 0;
-        for (std::size_t i = 0; i < bytes; ++i) differ += memory[i] != s.prediction[i];
         if (!differ) return;
         ++differed;
         if (verify_enabled()) {
             int shown = 0;
             for (std::size_t i = 0; i < bytes && shown < 4; ++i)
-                if (memory[i] != s.prediction[i]) {
+                if (memory[i] != s.check.prediction[i]) {
                     std::printf("pixel metric: goop copy 0x%08x byte %zu: texel %u, CPU %u, GPU %u (%zu bytes differ)\n",
-                                s.address, i, i < s.input.size() ? unsigned(s.input[i]) : 0u, unsigned(s.prediction[i]),
+                                s.address, i, i < s.input.size() ? unsigned(s.input[i]) : 0u, unsigned(s.check.prediction[i]),
                                 unsigned(memory[i]), differ);
                     ++shown;
                 }

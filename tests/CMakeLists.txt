@@ -13,6 +13,11 @@ target_include_directories(sms_pixel_metric_tests PRIVATE "${sms_src}")
 target_compile_options(sms_pixel_metric_tests PRIVATE -Wall -Wextra -ffp-contract=off)
 add_test(NAME sms_pixel_metric COMMAND sms_pixel_metric_tests)
 
+add_executable(sms_goop_copy_check_tests goop_copy_check_tests.cpp)
+target_include_directories(sms_goop_copy_check_tests PRIVATE "${sms_src}")
+target_compile_options(sms_goop_copy_check_tests PRIVATE -Wall -Wextra)
+add_test(NAME sms_goop_copy_check COMMAND sms_goop_copy_check_tests)
+
 add_executable(sms_dsp_byte_order_tests dsp_byte_order_tests.cpp)
 target_include_directories(sms_dsp_byte_order_tests PRIVATE "${sms_src}")
 target_compile_options(sms_dsp_byte_order_tests PRIVATE -Wall -Wextra)
