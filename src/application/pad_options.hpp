@@ -1,4 +1,3 @@
-// The control options of the settings menu's Game tab, applied to the pad the game reads.
 #pragma once
 
 #include "starlet/host/pad.hpp"
@@ -9,6 +8,7 @@
 namespace sunshine::options {
 
 inline std::atomic<bool> camera_invert_x{false}, camera_invert_y{false};
+inline std::atomic<bool> aim_invert_y{false}, skip_blue_coin_saves{false};
 
 enum RightTrigger { spray_while_moving, map };
 inline std::atomic<int> right_trigger{spray_while_moving};

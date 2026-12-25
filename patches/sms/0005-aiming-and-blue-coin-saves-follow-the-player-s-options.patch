@@ -1,0 +1,91 @@
+Reason: options of the settings menu's Game tab: the control stick's vertical direction while aiming
+(first person, the roller coaster and spraying in place), and blue coins without the save question.
+
+diff --git a/src/Camera/CameraJetCoaster.cpp b/src/Camera/CameraJetCoaster.cpp
+--- a/src/Camera/CameraJetCoaster.cpp
++++ b/src/Camera/CameraJetCoaster.cpp
+@@ -88,6 +88,8 @@
+ 	out->normalize();
+ }
+ 
++float sunshine_aim_y(float stickY);
++
+ // TODO: 97.8%. The manual-offset block is the map's UNUSED calcNowOffsetAngle
+ // (0x158), and the L-button branch reuses one vector for both offsets. Left:
+ // the frame is 0xd8 short (0x1d8 vs 0x2b0; retail's low region is 0xa0
+@@ -121,7 +123,7 @@
+ 		if (startedLButton)
+ 			setUpToLButtonCamera_(CAMERA_MODE_JET_COASTER);
+ 
+-		f32 stickY = -unk120->mCompSPos[1];
++		f32 stickY = -sunshine_aim_y(unk120->mCompSPos[1]);
+ 		if (mTargetFreezeFrames == 0)
+ 			getNozzleTopPos_(&mCurrentTarget.mTarget);
+ 
+diff --git a/src/Camera/CameraNotice.cpp b/src/Camera/CameraNotice.cpp
+--- a/src/Camera/CameraNotice.cpp
++++ b/src/Camera/CameraNotice.cpp
+@@ -250,6 +250,8 @@
+ 	}
+ }
+ 
++float sunshine_aim_y(float stickY);
++
+ // TODO (closure batch 87): pure frame gap, 0x70 vs 0x40. The one named local
+ // (a scratch Vec) sits at 0x34 in retail and 0x10 here, so 36 of the 48 bytes
+ // are low region (inline-expansion temporaries) and 12 sit above the vector.
+@@ -268,7 +270,7 @@
+ void CPolarSubCamera::ctrlLButtonCamera_()
+ {
+ 	f32 stickX = -unk120->mCompSPos[4];
+-	f32 stickY = -unk120->mCompSPos[5];
++	f32 stickY = -sunshine_aim_y(unk120->mCompSPos[5]);
+ 
+ 	if (mTargetFreezeFrames == 0) {
+ 		if (!SMS_CheckMarioFlag(MARIO_FLAG_HAS_FLUDD))
+diff --git a/src/Player/WaterGun.cpp b/src/Player/WaterGun.cpp
+--- a/src/Player/WaterGun.cpp
++++ b/src/Player/WaterGun.cpp
+@@ -272,6 +272,8 @@ static inline TMario* NozzleMario(const TNozzleBase* p)
+ 	return mario;
+ }
+ 
++float sunshine_aim_y(float stickY);
++
+ void TNozzleBase::calcGunAngle(const TMarioControllerWork& work)
+ {
+ 	// volatile u32 unused1[17];
+@@ -284,7 +286,7 @@ void TNozzleBase::calcGunAngle(const TMarioControllerWork& work)
+ 	s16 angle;
+ 	if (NozzleMario(this)->mStatus == MARIO_STATUS_SQUAT) {
+ 			angle = unk36E;
+-		angle += (s16)(NozzleMario(this)->mGamePad->mCompSPos[0 * 2 + 1]
++		angle += (s16)(sunshine_aim_y(NozzleMario(this)->mGamePad->mCompSPos[0 * 2 + 1])
+ 		               * mEmitParams.mRButtonMult.get());
+ 	} else {
+ 		angle = -mEmitParams.mLAngleBase.get();
+diff --git a/src/System/MarDirectorEvent.cpp b/src/System/MarDirectorEvent.cpp
+--- a/src/System/MarDirectorEvent.cpp
++++ b/src/System/MarDirectorEvent.cpp
+@@ -118,6 +118,8 @@ static inline MSound* MarDirectorEventGetMSound()
+ 	return sound;
+ }
+ 
++bool sunshine_skip_blue_coin_saves();
++
+ void TMarDirector::fireGetBlueCoin(TCoin* coin)
+ {
+ 	if (!coin)
+@@ -125,8 +127,10 @@ void TMarDirector::fireGetBlueCoin(TCoin* coin)
+ 
+ 	TFlagManager::smInstance->setBlueCoinFlag(gpApplication.mCurrArea.unk0,
+ 	                                          coin->getEventId());
+-	unk4C |= 0x200;
+-	unk261 = 1;
++	if (!sunshine_skip_blue_coin_saves()) {
++		unk4C |= 0x200;
++		unk261 = 1;
++	}
+ 	MarDirectorEventGetMSound()->startSoundActor(
+ 	    MSD_SE_SY_BLUE_COIN_GET, &coin->mPosition, 0, nullptr, 0, 4);
+ }

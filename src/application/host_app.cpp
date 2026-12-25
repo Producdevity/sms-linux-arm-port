@@ -117,7 +117,9 @@ void init() {
     spo::page game("game", "Game");
     game.toggle("camera_invert_x", "Invert camera X", "Right stick left/right turns the camera the other way", sunshine::options::camera_invert_x)
         .toggle("camera_invert_y", "Invert camera Y", "Right stick up/down moves the camera the other way", sunshine::options::camera_invert_y)
-        .choice("right_trigger", "R2", "Spray while moving: R pressed halfway on a GameCube controller", right_triggers, sunshine::options::right_trigger);
+        .toggle("aim_invert_y", "Invert aiming Y", "Left stick up/down aims the other way in first person and when spraying in place", sunshine::options::aim_invert_y)
+        .choice("right_trigger", "R2", "Spray while moving: R pressed halfway on a GameCube controller", right_triggers, sunshine::options::right_trigger)
+        .toggle("skip_blue_coin_saves", "Skip blue coin saves", "No save question after a blue coin; your next save keeps it", sunshine::options::skip_blue_coin_saves);
     if (game.result() != SPO_OK) std::printf("Overlay: Game tab incomplete (%d)\n", int(game.result()));
 }
 void handle(const SDL_Event& event) {
@@ -1016,6 +1018,9 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
 const char* build_id() { return starlet::os::build_id(); }
 
 }
+
+float sunshine_aim_y(float stick_y) { return sunshine::options::aim_invert_y ? -stick_y : stick_y; }
+bool sunshine_skip_blue_coin_saves() { return sunshine::options::skip_blue_coin_saves; }
 
 // JDrama::TVideo::waitForRetrace's argument is the retraces a game frame lasts (TDisplay's, 2 in
 // Application.cpp), of the 59.94 Hz VI.

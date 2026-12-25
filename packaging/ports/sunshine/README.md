@@ -53,7 +53,11 @@ bottom, X the top and Y the left.
 The settings menu's Game tab has:
 
 - **Invert camera X** and **Invert camera Y**: turn that direction of the right stick around.
+- **Invert aiming Y**: the left stick aims the other way up and down in first person and when
+  spraying in place.
 - **R2**: spray while moving, or open the map like L2.
+- **Skip blue coin saves**: no save question after a blue coin. Your next save keeps the coin. Quitting
+  without saving loses the coins since your last save.
 
 ## Notes
 
