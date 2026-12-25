@@ -1,22 +1,20 @@
 # Third-party notices
 
+Game data is supplied by the user and is not part of this repository or of any package.
+
 ## sms-english decompilation
 
-The `third_party/sms` dependency is the Super Mario Sunshine decompilation (USA, GMSE01):
-https://github.com/chasem-dev/sms-english. It is dedicated under CC0 1.0 Universal; the
-dedication is retained in `third_party/sms/LICENSE`. The exact revision is
-`967436b8c623834d38a57d34923775f45eca8861`, recorded in `third_party/sms.lock.json` and the
-submodule. The port's changes to it are the patches in `patches/sms`, applied to a generated
-copy at build time. The PortMaster package ships the dedication as
-`licenses/LICENSE.sms-english.txt`.
-
-Game data is user supplied and is not covered by the decompilation's dedication.
+`third_party/sms` is the Super Mario Sunshine decompilation (USA, GMSE01),
+https://github.com/chasem-dev/sms-english, at the revision in `third_party/sms.lock.json`. It is dedicated
+to the public domain under CC0 1.0 (`third_party/sms/LICENSE`). The port's changes to it are the patches
+in `patches/sms`, applied to a generated copy at build time. The PortMaster package ships the dedication
+as `licenses/LICENSE.sms-english.txt`.
 
 ## sms-pc-port
 
-The `third_party/sms-pc-port` dependency is https://github.com/chasem-dev/sms-pc-port, licensed
-under the MIT License. The PortMaster package contains code compiled from it and ships the
-notice below as `licenses/LICENSE.sms-pc-port.txt`.
+`third_party/sms-pc-port` is https://github.com/chasem-dev/sms-pc-port, licensed under the MIT License.
+The PortMaster package contains code compiled from it and ships the notice below as
+`licenses/LICENSE.sms-pc-port.txt`.
 
 The port uses:
 
@@ -53,17 +51,22 @@ SOFTWARE.
 
 ## Starlet
 
-The game draws through Starlet, the GameCube and Wii compatibility layer in
-`third_party/starlet` (or `SMS_STARLET_DIR`), and `sunshine-setup` uses its disc module.
-Starlet is licensed under the GNU General Public License, version 3. The PortMaster package
-ships its licence as `licenses/LICENSE.starlet.txt`.
+The renderer, the console services and the disc reader in `sunshine-setup` are Starlet,
+https://github.com/Producdevity/starlet, in `third_party/starlet` (or `SMS_STARLET_DIR`). It is licensed
+under the GNU General Public License, version 3. The PortMaster package ships the license as
+`licenses/LICENSE.starlet.txt`.
+
+## sbc-port-overlay
+
+The overlay menu is https://github.com/Producdevity/sbc-port-overlay in `third_party/sbc-port-overlay`,
+under the MIT License, Copyright (c) 2026 Producdevity. It includes the Spleen font
+(https://github.com/fcambus/spleen) under the BSD 2-Clause License.
 
 ## Zstandard
 
 `sunshine-setup` links Starlet's disc module, which links the Zstandard decompressor
-(https://github.com/facebook/zstd) from Starlet's pinned `third_party/zstd` submodule, under its
-BSD license in `third_party/zstd/LICENSE` of the Starlet tree. The PortMaster package ships it
-as `licenses/LICENSE.zstd.txt`.
+(https://github.com/facebook/zstd) from Starlet's `third_party/zstd` submodule under its BSD license.
+The PortMaster package ships the license as `licenses/LICENSE.zstd.txt`.
 
 ## System libraries
 
