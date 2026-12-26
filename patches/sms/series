@@ -94,3 +94,4 @@ sms-pc-port/zz-msl-01-printf-null-string.patch
 0006-negative-texture-lod-bias-keeps-8-bits.patch
 0007-rounded-angles-wrap-to-16-bits.patch
 0008-the-climbing-direction-compares-16-bits.patch
+0009-the-surfing-lean-wraps-to-16-bits.patch

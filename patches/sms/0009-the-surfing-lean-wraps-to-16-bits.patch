@@ -1,0 +1,24 @@
+Reason: the console converts the angle to a whole number and keeps the low 16 bits before it limits it. In C the
+direct conversion from an out-of-range float to s16 is undefined, and on ARM the full number was used.
+
+diff --git a/src/Player/MarioDraw.cpp b/src/Player/MarioDraw.cpp
+--- a/src/Player/MarioDraw.cpp
++++ b/src/Player/MarioDraw.cpp
+@@ -1813,7 +1813,7 @@
+ 
+ 			s16 pitch = (s16)(mForwardVel * pitchRate);
+ 			s16 delta = mFaceAngle.y - unk9C;
+-			s16 roll    = (s16)((f32)delta * mForwardVel
++			s16 roll    = (s16)(s32)((f32)delta * mForwardVel
+ 			              * mSurfingParamsWaterRed.mRoll.get());
+ 			s16 rollMax = mSurfingParamsWaterRed.mRollMax.get();
+ 			if (pitch > pitchMax)
+@@ -1839,7 +1839,7 @@
+ 
+ 			s16 pitch = (s16)(mForwardVel * pitchRate);
+ 			s16 delta = mFaceAngle.y - unk9C;
+-			s16 roll    = (s16)((f32)delta * mForwardVel
++			s16 roll    = (s16)(s32)((f32)delta * mForwardVel
+ 			              * mSurfingParamsGroundRed.mRoll.get());
+ 			s16 rollMax = mSurfingParamsGroundRed.mRollMax.get();
+ 			if (pitch > pitchMax)
