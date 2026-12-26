@@ -8,9 +8,6 @@ add_compile_options("-fmacro-prefix-map=${CMAKE_SOURCE_DIR}/=")
 include(CTest)
 find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
 
-# Off in releases: the package script refuses such builds.
-option(SMS_DEV_TOOLS "Build the development hooks" OFF)
-
 # SMS_DECOMP_DIR replaces the generated decompilation by a working tree.
 set(SMS_DECOMP_DIR "" CACHE PATH "Use this decompilation tree instead of preparing the pinned one")
 if(SMS_DECOMP_DIR)

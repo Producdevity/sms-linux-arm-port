@@ -15,10 +15,6 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 build=$(cd "$1" && pwd)
 mkdir -p "$2"
 out=$(cd "$2" && pwd)
-if grep -q '^SMS_DEV_TOOLS:BOOL=ON' "$build/CMakeCache.txt"; then
-    echo "$build has SMS_DEV_TOOLS on: development hooks never ship" >&2
-    exit 1
-fi
 strip=$(sed -n 's/^CMAKE_STRIP:FILEPATH=//p' "$build/CMakeCache.txt")
 port="$out/sunshine"
 
