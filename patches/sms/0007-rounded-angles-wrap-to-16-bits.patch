@@ -1,0 +1,16 @@
+Reason: the console converts the angle to a whole number and keeps the low 16 bits before it limits it. In C the
+direct conversion from an out-of-range float to s16 is undefined, and on ARM the full number was used:
+a character's head turned away from Mario when their angles differed by over 180 degrees.
+
+diff --git a/include/Camera/cameralib.hpp b/include/Camera/cameralib.hpp
+--- a/include/Camera/cameralib.hpp
++++ b/include/Camera/cameralib.hpp
+@@ -10,7 +10,7 @@
+ 
+ template <class T> T CLBRoundf(f32 param_1)
+ {
+-	return (T)(param_1 + (param_1 > 0.0f ? 0.5f : -0.5f));
++	return (T)(s32)(param_1 + (param_1 > 0.0f ? 0.5f : -0.5f));
+ }
+ 
+ /**
