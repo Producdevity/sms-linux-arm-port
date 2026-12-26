@@ -4,14 +4,15 @@ A native Linux AArch64 port of Super Mario Sunshine for handhelds that run
 [PortMaster](https://portmaster.games). It is built from
 [sms-english](https://github.com/chasem-dev/sms-english), the decompilation of the GameCube game, with
 platform code from [sms-pc-port](https://github.com/chasem-dev/sms-pc-port), and runs on
-[Starlet](https://github.com/Producdevity/starlet), a GameCube and Wii compatibility layer. Not
-affiliated with Nintendo.
+[Starlet](https://github.com/Producdevity/starlet), a GameCube and Wii compatibility layer.
 
 <p align="center"><img src="docs/screenshot.jpg" alt="Super Mario Sunshine running on a handheld" width="480"></p>
 
 No game data is included. You need your own Super Mario Sunshine disc (USA, game ID `GMSE01`) as an ISO,
 GCM, RVZ or WIA image. Installation and controls are in the
 [package README](packaging/ports/sunshine/README.md).
+
+This is an unofficial fan project, not affiliated with Nintendo.
 
 ## Status
 
@@ -20,7 +21,7 @@ Allwinner H700. Bianco Hills and Noki Bay are slower. The
 [release notes](https://github.com/Producdevity/sms-linux-arm-port/releases) list frame rates, tested
 devices and known issues.
 
-## Source layout
+## Layout
 
 - `third_party/sms`: the decompilation, pinned and never edited.
 - `third_party/sms-pc-port`: sms-pc-port, pinned. The build uses its platform code and decompilation
