@@ -1,0 +1,16 @@
+Reason: the console converts the angle to a whole number and keeps the low 16 bits before it compares it. In C the
+direct conversion from an out-of-range float to s16 is undefined, and on ARM the full number was used:
+left and right were swapped when the fence and Mario differed by a full turn.
+
+diff --git a/src/Player/MarioSpecial.cpp b/src/Player/MarioSpecial.cpp
+--- a/src/Player/MarioSpecial.cpp
++++ b/src/Player/MarioSpecial.cpp
+@@ -1518,7 +1518,7 @@
+ 			} else {
+ 				vDiff = unk2F4.y - unk300.y;
+ 				hDot  = unk2F4.x - unk300.x;
+-				if ((s16)((182.04445f * unk30C) - (f32)mFaceAngle.y) != 0)
++				if ((s16)(s32)((182.04445f * unk30C) - (f32)mFaceAngle.y) != 0)
+ 					hDot = -hDot;
+ 				dist = JGeometry::TVec3<f32>(unk2F4 - unk300).length();
+ 			}
