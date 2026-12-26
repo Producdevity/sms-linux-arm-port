@@ -50,6 +50,8 @@ starlet=$(sed -n 's/^SMS_STARLET_DIR:PATH=//p' "$build/CMakeCache.txt")
 [ -f "$starlet/LICENSE" ] || { echo "no Starlet LICENSE in $starlet" >&2; exit 1; }
 cp "$starlet/LICENSE" "$port/sunshine/licenses/LICENSE.starlet.txt"
 cp "$starlet/third_party/zstd/LICENSE" "$port/sunshine/licenses/LICENSE.zstd.txt"
+cp "$root/third_party/sbc-port-overlay/LICENSE" "$port/sunshine/licenses/LICENSE.sbc-port-overlay.txt"
+cp "$root/third_party/sbc-port-overlay/vendor/spleen/LICENSE" "$port/sunshine/licenses/LICENSE.spleen.txt"
 
 # PortMaster's zips keep the launcher at the root and the catalogue files in the port folder.
 stage=$(mktemp -d)
