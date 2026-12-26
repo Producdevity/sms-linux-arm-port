@@ -1,0 +1,27 @@
+Reason: a negative LOD bias wraps to the register's 8-bit field on the console. In C the direct conversion
+from a negative float to u8 is undefined, and on ARM its sign bits overwrote the rest of the register.
+
+diff --git a/libs/JSystem/src/J3D/J3DGraphBase/J3DTevs.cpp b/libs/JSystem/src/J3D/J3DGraphBase/J3DTevs.cpp
+--- a/libs/JSystem/src/J3D/J3DGraphBase/J3DTevs.cpp
++++ b/libs/JSystem/src/J3D/J3DGraphBase/J3DTevs.cpp
+@@ -361,7 +361,7 @@
+ 		(magFilter == GX_LINEAR) << 4 |
+ 		(GX2HWFiltConv[minFilter]) << 5 |
+ 		(!edgeLOD) << 8 |
+-		((u8)(lodBias * 32.0f)) << 9 |
++		((u8)(s32)(lodBias * 32.0f)) << 9 |
+ 		(maxAniso) << 19 |
+ 		(biasClamp) << 21 |
+ 		(GXTexMode0Ids[id] << 24);
+diff --git a/libs/dolphin/src/gx/GXTexture.c b/libs/dolphin/src/gx/GXTexture.c
+--- a/libs/dolphin/src/gx/GXTexture.c
++++ b/libs/dolphin/src/gx/GXTexture.c
+@@ -261,7 +261,7 @@
+ 	} else if (lod_bias >= 4.0f) {
+ 		lod_bias = 3.99f;
+ 	}
+-	lbias = 32.0f * lod_bias;
++	lbias = (s32)(32.0f * lod_bias);
+ 	SET_REG_FIELD(0x2CE, t->mode0, 8, 9, lbias);
+ 	SET_REG_FIELD(0x2CF, t->mode0, 1, 4, (mag_filt == GX_LINEAR) ? 1 : 0);
+ 	SET_REG_FIELD(0x2D2, t->mode0, 3, 5, GX2HWFiltConv[min_filt]);

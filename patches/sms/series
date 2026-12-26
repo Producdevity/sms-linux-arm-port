@@ -91,3 +91,4 @@ sms-pc-port/zz-msl-01-printf-null-string.patch
 0003-gx-texture-objects-fit-32-bytes.patch
 0004-jdrama-video-reports-the-frame-rate-to-the-port.patch
 0005-aiming-and-blue-coin-saves-follow-the-player-s-options.patch
+0006-negative-texture-lod-bias-keeps-8-bits.patch
