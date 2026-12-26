@@ -56,6 +56,5 @@ private:
 extern "C" {
 // GXClearPixMetric: returns the BP word to write (0x57 with a sequence number).
 unsigned sunshine_pixel_metric_clear(void);
-// GXReadPixMetric's clr_pixels_in, in a draw-sync callback.
 unsigned sunshine_pixel_metric_read(void);
 }

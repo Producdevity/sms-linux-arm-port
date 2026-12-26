@@ -80,7 +80,6 @@ static void goop_clean_sweep()
 	if (seconds - started < atof(setting))
 		return;
 	const int size = 16;
-	// Bounded: a stage without ground layers stamps less.
 	for (int stamps = 0, visited = 0; stamps < 64 && visited < 65536; ++visited) {
 		if (layer >= pollution->getJointModelNum()) {
 			layer = 0;
@@ -111,7 +110,6 @@ static void goop_clean_sweep()
 	}
 }
 
-// Writes the goop counters to out; 0 without a goop manager. Wrapped counters print negative.
 static bool goop_readable(const void* p, unsigned long size)
 {
 	const unsigned long a = (unsigned long)p;

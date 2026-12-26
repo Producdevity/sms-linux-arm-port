@@ -1,5 +1,4 @@
-/* Structures that the game shares with Starlet. Expanded once against each side's headers; startup
- * compares the two. */
+/* Expanded once against each side's headers; startup compares the two. */
 SDK_SIZE(OSContext)
 SDK_SIZE(OSThreadQueue)
 SDK_SIZE(OSThread)

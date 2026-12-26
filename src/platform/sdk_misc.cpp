@@ -21,9 +21,7 @@ void port_ptr32_trap(const void* pointer) {
     std::abort();
 }
 
-// sms-pc-port's THPPlayer patch 0016 can skip movies.
 int port_skip_movies = 0;
-// sms-pc-port's SMS_NO_AUDIO.
 int port_no_audio = 0;
 unsigned char* port_noaudio_init_data(void) { return nullptr; }
 

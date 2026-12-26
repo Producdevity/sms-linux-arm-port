@@ -140,7 +140,6 @@ void target_fps(unsigned fps) {
     std::lock_guard<std::mutex> guard(lock);
     if (spo_target_fps_set(fps) == SPO_OK) reported = fps;
 }
-// Only while the menu is closed. A failed save is not retried until the next change.
 void save_when_closed() {
     static bool failed = false;
     if (!active || failed) return;
@@ -185,14 +184,12 @@ public:
             p = *end ? end + 1 : end;
         }
     }
-    // On the submission thread, before the swap.
     void before_swap() {
         ++swaps_;
         for (unsigned i = 0; i < count_; ++i)
             if (frames_[i] == swaps_) write(swaps_);
         if (const unsigned long shot = shot_.exchange(0)) write(shot, "sunshine-shot-");
     }
-    // Any thread. The next presented image becomes sunshine-shot-ID.ppm.
     void shoot(unsigned long id) { shot_.store(id); }
 
 private:
@@ -361,7 +358,6 @@ public:
             if (ended_ && warp_index_ + 1 < warps_.size()) {
                 const int code = warps_[warp_index_];
                 const int stage = code >= 0x100 ? (code >> 8) - 1 : code;
-                // The scenario counts only when the code names one.
                 if (!warp_arrived_ && int((game_state_ >> 16) & 0xff) == 5 && int((game_state_ >> 8) & 0xff) == stage &&
                     (code < 0x100 || int(game_state_ & 0xff) == (code & 0xff)))
                     warp_arrived_ = now;
@@ -531,7 +527,7 @@ private:
         int state, stage, progress;
         bool relative;
         bool shot = false;
-        Uint32 fired = 0;  // the time a shot fired at, once per entry into its stage
+        Uint32 fired = 0;
     };
     std::vector<Press> script_;
     std::vector<std::pair<int, Uint32>> entered_;
@@ -804,7 +800,6 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     sms::platform::check_sdk_layout();
     sms::platform::initialize_memory();
     Display display;
-    // A frontend sends SIGTERM and kills the process soon after.
     starlet::host::install_quit_signals();
     starlet::host::on_quit([] {
         starlet::card::finish_card_writes(std::chrono::milliseconds(400));
@@ -968,7 +963,6 @@ const char* build_id() { return starlet::os::build_id(); }
 float sunshine_aim_y(float stick_y) { return sunshine::options::aim_invert_y ? -stick_y : stick_y; }
 bool sunshine_skip_blue_coin_saves() { return sunshine::options::skip_blue_coin_saves; }
 
-// Retraces per game frame, of the 59.94 Hz VI.
 void sunshine_report_frame_rate(std::uint16_t retraces) {
     overlay::target_fps(60 / (retraces == 0 ? 1 : retraces));
 }

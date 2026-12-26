@@ -7,7 +7,6 @@
 unsigned sunshine_pixel_metric_clear(void);
 unsigned sunshine_pixel_metric_read(void);
 
-/* starlet::gx_fifo's GpuSetup::flush_dirty_state. */
 void sunshine_gx_flush_dirty_state(void)
 {
 	if (gx->dirtyState) {

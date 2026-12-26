@@ -24,7 +24,6 @@ inline bool dsp_wide_field(DspData data, std::uint32_t word) {
 
 static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "host-order DSP structures assume a little-endian host");
 
-// Swaps the halves of the 32-bit fields from word `from` to `to`, every `step` words.
 inline void swap_halves(std::uint16_t* words, std::uint32_t count, std::uint32_t from, std::uint32_t to,
                         std::uint32_t step) {
     for (std::uint32_t i = from; i < to && i + 1 < count; i += step) std::swap(words[i], words[i + 1]);

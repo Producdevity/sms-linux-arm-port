@@ -92,7 +92,6 @@ MetricVertex vertex(float x, float y, float s, float t, std::uint8_t pos_row = 0
     return v;
 }
 
-// GX_QUADS as two triangles.
 MetricCount count_quad(Setup& s, float w, float h) {
     const MetricVertex v[4] = {vertex(0, 0, 0, 0), vertex(w, 0, 1, 0), vertex(w, h, 1, 1), vertex(0, h, 0, 1)};
     const std::uint16_t indices[6] = {0, 1, 2, 0, 2, 3};
@@ -109,7 +108,6 @@ void layer_tev(Setup& s, int type, int threshold, int step) {
     s.tev_register(2, threshold);
     const std::uint32_t compare = 3u << 16 | 1u << 19;  // TB_COMPARE, GT, clamp, R8, TEVPREV
     if (type == 0) {
-        // Below the threshold the texel shrinks by the step.
         s.bp[0x00] = 1 | 1u << 10;
         s.bp[0x28] = 1u << 6 | 1u << 18;
         s.bp[0xc0] = 15u | 2u << 4 | 8u << 8 | 4u << 12 | compare;
@@ -117,7 +115,6 @@ void layer_tev(Setup& s, int type, int threshold, int step) {
         s.bp[0xc2] = 8u | 15u << 4 | 15u << 8 | 0u << 12 | 1u << 18 | 1u << 19;
         s.bp[0xc3] = 4u << 4 | 7u << 7 | 7u << 10 | 0u << 13 | 1u << 18 | 1u << 19;
     } else if (type == 7) {
-        // Above the threshold the texel grows.
         s.bp[0x00] = 1 | 1u << 10;
         s.bp[0x28] = 1u << 6 | 1u << 18;
         s.bp[0xc0] = 15u | 2u << 4 | 4u << 8 | 8u << 12 | compare;
@@ -294,7 +291,6 @@ void test_primitive_triangles() {
 }
 
 void test_cache_key() {
-    // The key ignores GX state that the count does not read.
     Setup s(8, 8);
     layer_tev(s, 0, 50, 10);
     const MetricVertex v[4] = {vertex(0, 0, 0, 0), vertex(8, 0, 1, 0), vertex(8, 8, 1, 1), vertex(0, 8, 0, 1)};
@@ -372,12 +368,10 @@ void test_random_triangles_match_reference() {
     Textures textures(s);
     MetricCount c;
     count_triangles(r, v.data(), v.size(), indices.data(), indices.size(), textures, c);
-    // Each pixel samples its own texel inside the 64x64 pass.
     EXPECT_EQ(c.unsupported == nullptr, true);
     EXPECT_EQ(c.quads, reference_quads(s.texels, size, reinterpret_cast<const float(*)[2]>(xy.data()), triangles));
 }
 
-// A 512x512 layer drawn 1:1 (Sirena's goop map).
 void test_large_layer_matches_reference() {
     const int size = 512;
     Setup s(size, size);

@@ -38,7 +38,6 @@ void test_leaves_out_what_it_cannot_compare() {
     expect(!started().finish(start + 33ms, true, map.data(), map.size() - 1), "a map of another size");
 }
 
-// The next stage's map can lie at the same address with the same size.
 void test_leaves_out_the_next_stage() {
     GoopCopyCheck check = started();
     const std::vector<std::uint8_t> next_stage{210, 210, 0, 0};

@@ -220,20 +220,18 @@ int wrap(int coord, unsigned mode, int size) {
     }
 }
 
-// Rounds screen coordinates to 28.4 fixed point (Rasterizer.cpp iround).
 int iround(float x) {
     const int t = int(x);
     return (x - float(t)) >= 0.5f ? t + 1 : t;
 }
 
 struct Projected {
-    float x = 0, y = 0;   // EFB pixels
+    float x = 0, y = 0;
     float w = 1;
     std::array<std::array<float, 3>, 8> tex{};
     int z_side = 0;       // -1 beyond the far plane, 1 in front of the near plane, 0 inside
 };
 
-// Rasterizer.cpp Slope: f0 at v0, sampled at pixel + 0.495.
 struct Slope {
     float f0 = 0, dfdx = 0, dfdy = 0, x0 = 0, y0 = 0;
     float at(int x, int y) const { return f0 + dfdx * (float(x) + 0.495f - x0) + dfdy * (float(y) + 0.495f - y0); }
@@ -309,7 +307,6 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
         }
         tev.alpha_test = bp[0xf3];
 
-        // stage_lookup[s] indexes the lookups, -1 for none.
         for (int s = 0; s < tev.stages; ++s) {
             Stage& st = tev.stage[std::size_t(s)];
             st.color = bp[0xc0 + 2 * s];
@@ -404,7 +401,6 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
             p.nothing_passes = !any;
         }
 
-        // Inclusive bounds, in EFB pixels.
         const int offset_x = int(bp[0x59] & 0x3ff) * 2, offset_y = int((bp[0x59] >> 10) & 0x3ff) * 2;
         p.scissor_left = std::max(0, int((bp[0x20] >> 12) & 0x7ff) - offset_x);
         p.scissor_top = std::max(0, int(bp[0x20] & 0x7ff) - offset_y);
@@ -412,7 +408,6 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
         p.scissor_bottom = std::min(527, int(bp[0x21] & 0x7ff) - offset_y);
         p.empty_scissor = p.scissor_left > p.scissor_right || p.scissor_top > p.scissor_bottom;
 
-        // TransformUnit.cpp and Clipper.cpp PerspectiveDivide.
         for (int i = 0; i < 6; ++i) p.projection[i] = xf_float(xf, 0x1020 + std::size_t(i));
         p.orthographic = xf[0x1026] != 0;
         p.vp_wd = xf_float(xf, 0x101a);
@@ -523,7 +518,7 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
     count.triangles += triangles;
     if (!triangles || count.unsupported) return;
     if (pl.unsupported) { count.unsupported = pl.unsupported; return; }
-    if (pl.nothing_passes || pl.empty_scissor) return;  // no quad reaches blending
+    if (pl.nothing_passes || pl.empty_scissor) return;
     const auto refuse = [&](const char* why) { count.unsupported = why; };
     const std::uint32_t* xf = pl.xf;
     const Tev& tev = pl.tev;
@@ -608,7 +603,7 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
         if (i0 >= vertex_count || i1 >= vertex_count || i2 >= vertex_count) return refuse("vertex index out of range");
         const Projected* v[3] = {&project(i0), &project(i1), &project(i2)};
         if (v[0]->z_side || v[1]->z_side || v[2]->z_side) {
-            if (v[0]->z_side == v[1]->z_side && v[1]->z_side == v[2]->z_side) continue;  // wholly clipped
+            if (v[0]->z_side == v[1]->z_side && v[1]->z_side == v[2]->z_side) continue;
             return refuse("triangle crossing the depth clip planes");
         }
         for (const Projected* p : v)
@@ -639,7 +634,6 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
         const int maxy = std::min(int((std::max({Y[0], Y[1], Y[2]}) + 0xf) >> 4), pl.scissor_bottom + 1);
         if (minx >= maxx || miny >= maxy) continue;
 
-        // Slopes of tex * 1/w (Rasterizer.cpp).
         const float w[3] = {1.0f / v[0]->w, 1.0f / v[1]->w, 1.0f / v[2]->w};
         const Slope w_slope = slope(w[0], w[1], w[2], *v[0], *v[1], *v[2]);
         std::array<std::array<Slope, 3>, 16> tex_slope{};
@@ -701,7 +695,6 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
                     }
                 }
                 if (fast) {
-                    // The goop counters' draws: one lookup with w = q = 1.
                     const Lookup& lk = lookups[0];
                     const Slope& ss = tex_slope[0][0];
                     const Slope& st = tex_slope[0][1];

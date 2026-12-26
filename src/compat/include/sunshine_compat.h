@@ -1,4 +1,3 @@
-/* Force-included after sms-pc-port's port_compat.h. */
 #ifndef SUNSHINE_COMPAT_H
 #define SUNSHINE_COMPAT_H
 #ifdef __cplusplus

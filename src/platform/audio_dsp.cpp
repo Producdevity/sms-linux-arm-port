@@ -22,7 +22,7 @@
 #include <mutex>
 #include <vector>
 
-extern "C" void __DSPHandler(int interrupt, void* context);   // JSystem/osdsp_task.c
+extern "C" void __DSPHandler(int interrupt, void* context);
 extern "C" void port_log(const char* format, ...);
 
 namespace {
@@ -47,7 +47,6 @@ DspData port_data(starlet::dsp::DmaData data) {
     return DspData::samples;
 }
 
-// Physical addresses of game memory (memory.cpp) lie below 64 MiB.
 constexpr std::uint32_t kMainSize = 0x04000000;
 constexpr std::uint32_t kPhysicalMask = 0x3FFFFFFF;
 constexpr std::uint32_t kResetLoad = 0x01000000;
@@ -62,7 +61,6 @@ constexpr std::uint32_t kMicrocodePointerValue = 0x80004600;
 
 class Recording {
 public:
-    // Before the game runs, so the record holds every ARAM transfer.
     Recording() {
         const char* path = std::getenv("SMS_DSP_RECORD");
         if (!path) return;
@@ -84,7 +82,6 @@ public:
     bool active() const { return recorder_.active(); }
     starlet::dsp::Recorder& recorder() { return recorder_; }
 
-    // The boot ROM's handshake and task upload, as in the SDK's __DSP_boot_task.
     void boot(const DSPTaskInfo& task) {
         const std::uint32_t iram = physical(task.iram_mmem_addr);
         const std::uint32_t dram = physical(task.dram_mmem_addr);
@@ -119,7 +116,6 @@ public:
     }
     void assert_interrupt() { recorder_.control(kControlBooted | kControlCpuInterrupt); }
 
-    // Called before a write changes the memory.
     void read(std::uint32_t address, const std::uint16_t* words, std::uint32_t count) {
         if (!in_range(address, count)) return;
         store(address, words, count);
@@ -136,7 +132,6 @@ public:
     }
 
 private:
-    // DspBoot hands the task its buffers as cached addresses (OSPhysicalToCached).
     static std::uint32_t physical(const void* cached) {
         return std::uint32_t(reinterpret_cast<std::uintptr_t>(cached)) & kPhysicalMask;
     }

@@ -1,6 +1,5 @@
 get_filename_component(sms_setup_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 
-# The mario.dol that the pinned decompilation builds byte-identically.
 set(sms_setup_dol_sha1_file "${sms_setup_root}/third_party/sms/config/GMSE01/build.sha1")
 if(NOT EXISTS "${sms_setup_dol_sha1_file}")
     message(FATAL_ERROR "third_party/sms is missing; run git submodule update --init third_party/sms")

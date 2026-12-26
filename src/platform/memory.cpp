@@ -16,7 +16,6 @@ namespace {
 
 constexpr std::uintptr_t mem1_base = 0x80000000;
 constexpr std::size_t mem1_size = std::size_t{64} << 20;
-// The console's low memory (boot block, OS globals, exception vectors).
 constexpr std::size_t low_memory_size = 0x4000;
 constexpr std::size_t stack_pool_size = std::size_t{96} << 20;
 constexpr std::uintptr_t arena_alignment = 0x10000;
