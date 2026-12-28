@@ -1,0 +1,16 @@
+Reason: a screen with a fully transparent background still filled 640x480 pixels, once per picture during play. The alpha
+test of setup2D (alpha > 0) drops all of them, so the result is the same.
+
+diff --git a/libs/JSystem/src/J2D/J2DScreen.cpp b/libs/JSystem/src/J2D/J2DScreen.cpp
+--- a/libs/JSystem/src/J2D/J2DScreen.cpp
++++ b/libs/JSystem/src/J2D/J2DScreen.cpp
+@@ -197,6 +197,9 @@
+ 
+ 	GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_SET);
+ 
++	if (mColor.a == 0)
++		return;
++
+ 	GXBegin(GX_QUADS, GX_VTXFMT0, 4);
+ 	GXPosition3s16(0, 0, 0);
+ 	GXColor1u32(mColor);

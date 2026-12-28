@@ -95,3 +95,4 @@ sms-pc-port/zz-msl-01-printf-null-string.patch
 0007-rounded-angles-wrap-to-16-bits.patch
 0008-the-climbing-direction-compares-16-bits.patch
 0009-the-surfing-lean-wraps-to-16-bits.patch
+0010-transparent-screen-backgrounds-are-not-drawn.patch
