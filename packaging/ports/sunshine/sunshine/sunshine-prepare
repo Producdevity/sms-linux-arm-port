@@ -11,7 +11,7 @@ fail() {
     exit 1
 }
 
-[ -x ./sunshine-setup ] || chmod +x ./sunshine-setup 2>/dev/null
+[ -x ./sunshine-setup ] || chmod +x ./sunshine-setup 2> /dev/null
 [ -x ./sunshine-setup ] || fail 'sunshine-setup is missing. Reinstall the port.'
 mkdir -p gamefiles
 echo 'Preparing Super Mario Sunshine from your disc image.'

@@ -85,8 +85,8 @@ public:
     void boot(const DSPTaskInfo& task) {
         const std::uint32_t iram = physical(task.iram_mmem_addr);
         const std::uint32_t dram = physical(task.dram_mmem_addr);
-        const auto* code = static_cast<const std::uint8_t*>(
-            starlet::os::hardware_to_native(iram, kMicrocodeSize - 4 + sizeof(void*)));
+        const auto* code =
+            static_cast<const std::uint8_t*>(starlet::os::hardware_to_native(iram, kMicrocodeSize - 4 + sizeof(void*)));
         if (!code) {
             port_log("[audio] SMS_DSP_RECORD: no microcode at %08x\n", iram);
             return;
@@ -104,9 +104,9 @@ public:
             recorder_.control(value);
         recorder_.control(kControlBooted);
         recorder_.mail_out(0x8071FEED, false);
-        for (std::uint32_t mail : {0x80F3A001u, iram, 0x80F3A002u, kMicrocodeSize, 0x80F3C002u,
-                                   std::uint32_t(task.iram_addr), 0x80F3B002u, dram, 0x80F3D001u,
-                                   std::uint32_t(task.dsp_init_vector)})
+        for (std::uint32_t mail :
+             {0x80F3A001u, iram, 0x80F3A002u, kMicrocodeSize, 0x80F3C002u, std::uint32_t(task.iram_addr), 0x80F3B002u,
+              dram, 0x80F3D001u, std::uint32_t(task.dsp_init_vector)})
             recorder_.mail_in(mail);
         if (iram + std::uint64_t(kMicrocodeSize) <= kMainSize) {
             std::memcpy(shadow_.data() + iram, image, kMicrocodeSize);
@@ -121,8 +121,7 @@ public:
         store(address, words, count);
         recorder_.main_access(address, shadow_.data() + address, count * 2);
     }
-    void write(std::uint32_t address, const void* host, const std::uint16_t* words, std::uint32_t count,
-               DspData data) {
+    void write(std::uint32_t address, const void* host, const std::uint16_t* words, std::uint32_t count, DspData data) {
         if (!in_range(address, count)) return;
         std::vector<std::uint16_t> before(count);
         sms::platform::dsp_words_from_host(data, host, before.data(), count);
@@ -271,5 +270,4 @@ void __DSP_boot_task(DSPTaskInfo* task) {
 void __DSP_insert_task(DSPTaskInfo*) {}
 void __DSP_exec_task(DSPTaskInfo*, DSPTaskInfo*) {}
 void __DSP_remove_task(DSPTaskInfo*) {}
-
 }

@@ -27,5 +27,4 @@ unsigned char* port_noaudio_init_data(void) { return nullptr; }
 
 // JAudio's DSP task names its microcode by this address; nothing reads it.
 unsigned char lbl_80004600[4];
-
 }

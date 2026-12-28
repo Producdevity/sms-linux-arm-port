@@ -36,29 +36,29 @@ struct Setup {
     int width, height;
 
     Setup(int w, int h) : texels(std::size_t(w * h)), width(w), height(h) {
-        for (int i = 0; i < 3; ++i) put_float(xf, std::size_t(i * 5), 1.0f);       // PNMTX0 identity
-        put_float(xf, 60 * 4 + 0, 1.0f);                                             // GX_IDENTITY rows
+        for (int i = 0; i < 3; ++i) put_float(xf, std::size_t(i * 5), 1.0f); // PNMTX0 identity
+        put_float(xf, 60 * 4 + 0, 1.0f);                                     // GX_IDENTITY rows
         put_float(xf, 60 * 4 + 5, 1.0f);
-        put_float(xf, 0x101a, float(w) / 2);                                         // GXSetViewport(0, 0, w, h)
+        put_float(xf, 0x101a, float(w) / 2); // GXSetViewport(0, 0, w, h)
         put_float(xf, 0x101b, -float(h) / 2);
         put_float(xf, 0x101d, 342.0f + float(w) / 2);
         put_float(xf, 0x101e, 342.0f + float(h) / 2);
-        put_float(xf, 0x1020, 2.0f / float(w));                                      // C_MTXOrtho(0, h, 0, w, ...)
+        put_float(xf, 0x1020, 2.0f / float(w)); // C_MTXOrtho(0, h, 0, w, ...)
         put_float(xf, 0x1021, -1.0f);
         put_float(xf, 0x1022, -2.0f / float(h));
         put_float(xf, 0x1023, 1.0f);
         put_float(xf, 0x1024, -0.5f);
         put_float(xf, 0x1025, -0.5f);
         xf[0x1026] = 1;
-        xf[0x1040] = 5u << 7;                                                        // regular, AB11, from TEX0
-        bp[0x00] = 1;                                                                // 1 texgen, 1 stage, no culling
-        bp[0x20] = (342u << 12) | 342u;                                              // GXSetScissor(0, 0, w, h)
+        xf[0x1040] = 5u << 7;           // regular, AB11, from TEX0
+        bp[0x00] = 1;                   // 1 texgen, 1 stage, no culling
+        bp[0x20] = (342u << 12) | 342u; // GXSetScissor(0, 0, w, h)
         bp[0x21] = (std::uint32_t(342 + w - 1) << 12) | std::uint32_t(342 + h - 1);
-        bp[0x59] = 171u | (171u << 10);                                              // GXSetScissorBoxOffset(0, 0)
-        bp[0x28] = 1u << 6;                                                          // stage 0: TEXMAP0, TEXCOORD0
+        bp[0x59] = 171u | (171u << 10); // GXSetScissorBoxOffset(0, 0)
+        bp[0x28] = 1u << 6;             // stage 0: TEXMAP0, TEXCOORD0
         bp[0x30] = std::uint32_t(w - 1);
         bp[0x31] = std::uint32_t(h - 1);
-        bp[0x88] = std::uint32_t(w - 1) | std::uint32_t(h - 1) << 10 | 1u << 20;   // I8, nearest, clamp
+        bp[0x88] = std::uint32_t(w - 1) | std::uint32_t(h - 1) << 10 | 1u << 20; // I8, nearest, clamp
         bp[0x94] = texture_address >> 5;
         // initDrawObjGX: colour TEXC, alpha TEXA; GXSetAlphaCompare(GREATER, 0, AND, ALWAYS, 0).
         bp[0xc0] = 15u | 15u << 4 | 15u << 8 | 8u << 12 | 1u << 19;
@@ -75,10 +75,12 @@ struct Setup {
 
 class Textures final : public MetricTextures {
 public:
-    explicit Textures(const Setup& s, std::uint64_t generation = 0) : texture_{s.texels.data(), s.width, s.height, generation} {}
+    explicit Textures(const Setup& s, std::uint64_t generation = 0)
+        : texture_{s.texels.data(), s.width, s.height, generation} {}
     const MetricTexture* texture(std::uint32_t address, int width, int height) override {
         return address == texture_address && width == texture_.width && height == texture_.height ? &texture_ : nullptr;
     }
+
 private:
     MetricTexture texture_;
 };
@@ -106,7 +108,7 @@ MetricCount count_quad(Setup& s, float w, float h) {
 void layer_tev(Setup& s, int type, int threshold, int step) {
     s.tev_register(1, step);
     s.tev_register(2, threshold);
-    const std::uint32_t compare = 3u << 16 | 1u << 19;  // TB_COMPARE, GT, clamp, R8, TEVPREV
+    const std::uint32_t compare = 3u << 16 | 1u << 19; // TB_COMPARE, GT, clamp, R8, TEVPREV
     if (type == 0) {
         s.bp[0x00] = 1 | 1u << 10;
         s.bp[0x28] = 1u << 6 | 1u << 18;
@@ -130,13 +132,13 @@ void layer_tev(Setup& s, int type, int threshold, int step) {
 
 void test_single_texel() {
     Setup s(8, 8);
-    s.texel(3, 5, 7);  // below the diagonal: the second triangle, quad (2..3, 4..5)
+    s.texel(3, 5, 7); // below the diagonal: the second triangle, quad (2..3, 4..5)
     const MetricCount c = count_quad(s, 8, 8);
     EXPECT_EQ(c.unsupported == nullptr, true);
     EXPECT_EQ(c.quads, 1);
     EXPECT_EQ(c.triangles, 2);
     EXPECT_EQ(blend_input_pixels(c), 12u);
-    EXPECT_EQ(blend_input_pixels(c) - 2 * 4, 4u);  // the layer counter's own subtraction
+    EXPECT_EQ(blend_input_pixels(c) - 2 * 4, 4u); // the layer counter's own subtraction
 }
 
 void test_clean_layer_reads_zero_after_subtraction() {
@@ -148,12 +150,12 @@ void test_clean_layer_reads_zero_after_subtraction() {
 
 void test_quad_split_by_the_diagonal_counts_per_triangle() {
     Setup s(8, 8);
-    s.texel(3, 2, 9);  // first triangle (y < x)
-    s.texel(2, 3, 9);  // second triangle, same 2x2 quad
+    s.texel(3, 2, 9); // first triangle (y < x)
+    s.texel(2, 3, 9); // second triangle, same 2x2 quad
     EXPECT_EQ(count_quad(s, 8, 8).quads, 2);
     Setup t(8, 8);
     t.texel(3, 2, 9);
-    t.texel(2, 2, 9);  // on the shared edge; one triangle owns it
+    t.texel(2, 2, 9); // on the shared edge; one triangle owns it
     EXPECT_EQ(count_quad(t, 8, 8).quads, 1);
 }
 
@@ -179,7 +181,7 @@ void test_stretched_texture() {
     s.texel(1, 1, 30);
     EXPECT_EQ(count_quad(s, 8, 8).quads, 2);
     s.texel(1, 1, 0);
-    s.texel(3, 0, 30);  // pixels 6..7 x 0..1: first triangle only
+    s.texel(3, 0, 30); // pixels 6..7 x 0..1: first triangle only
     EXPECT_EQ(count_quad(s, 8, 8).quads, 1);
 }
 
@@ -202,7 +204,7 @@ void test_layer_grow_and_decay_types() {
     grow.texel(0, 6, 150);
     EXPECT_EQ(count_quad(grow, 8, 8).quads, 2);
     Setup decay(8, 8);
-    layer_tev(decay, 1, 0, 2);  // FLAG_DECAY forces step 2
+    layer_tev(decay, 1, 0, 2); // FLAG_DECAY forces step 2
     decay.texel(0, 2, 1);
     decay.texel(0, 4, 2);
     decay.texel(0, 6, 3);
@@ -225,8 +227,8 @@ void test_object_transform() {
         v[i] = vertex(0, 0, uv[i][0], uv[i][1]);
         v[i].position = {world[i][0], world[i][1], world[i][2]};
     }
-    s.texel(1, 1, 60);  // inside the triangle
-    s.texel(6, 6, 60);  // outside it
+    s.texel(1, 1, 60); // inside the triangle
+    s.texel(6, 6, 60); // outside it
     const std::uint16_t indices[3] = {0, 1, 2};
     MetricRegisters r{s.bp.data(), s.tev, s.xf.data()};
     Textures textures(s);
@@ -240,7 +242,7 @@ void test_object_transform() {
 void test_scissor() {
     Setup s(8, 8);
     s.texel(5, 6, 99);
-    s.bp[0x21] = (std::uint32_t(342 + 3) << 12) | std::uint32_t(342 + 7);  // columns 0..3 only
+    s.bp[0x21] = (std::uint32_t(342 + 3) << 12) | std::uint32_t(342 + 7); // columns 0..3 only
     EXPECT_EQ(count_quad(s, 8, 8).quads, 0);
     s.texel(1, 6, 99);
     EXPECT_EQ(count_quad(s, 8, 8).quads, 1);
@@ -261,13 +263,13 @@ void test_clamped_coordinates() {
 
 void test_unsupported_state() {
     Setup s(8, 8);
-    s.bp[0x40] = 1;  // depth test
+    s.bp[0x40] = 1; // depth test
     s.texel(1, 5, 4);
     const MetricCount c = count_quad(s, 8, 8);
     EXPECT_EQ(c.unsupported != nullptr, true);
     EXPECT_EQ(c.triangles, 2);
     Setup t(8, 8);
-    t.bp[0xc1] = 7u << 4 | 7u << 7 | 7u << 10 | 5u << 13 | 1u << 19;  // RASA
+    t.bp[0xc1] = 7u << 4 | 7u << 7 | 7u << 10 | 5u << 13 | 1u << 19; // RASA
     EXPECT_EQ(count_quad(t, 8, 8).unsupported != nullptr, true);
 }
 
@@ -301,36 +303,46 @@ void test_cache_key() {
         return MetricDraw(r, textures).key(v, 4, indices, 6);
     };
     const std::uint64_t base = key(1);
-    s.bp[0x8d] = 0x12345;                 // another map's image
-    s.bp[0x57] = 0x57000042;              // the counter's own clear
-    s.tev[1][0] = 0x7f07f;                // a konst colour no stage reads
-    put_float(s.xf, 0x100a, 3.0f);        // a channel colour
-    put_float(s.xf, 0x500, 2.0f);         // a post-transform matrix without dual texturing
+    s.bp[0x8d] = 0x12345;          // another map's image
+    s.bp[0x57] = 0x57000042;       // the counter's own clear
+    s.tev[1][0] = 0x7f07f;         // a konst colour no stage reads
+    put_float(s.xf, 0x100a, 3.0f); // a channel colour
+    put_float(s.xf, 0x500, 2.0f);  // a post-transform matrix without dual texturing
     EXPECT_EQ(key(1) == base, true);
-    EXPECT_EQ(key(2) == base, false);     // the texture changed
-    s.tev_register(2, 51);                // a threshold above the step passes the same texels
+    EXPECT_EQ(key(2) == base, false); // the texture changed
+    s.tev_register(2, 51);            // a threshold above the step passes the same texels
     EXPECT_EQ(key(1) == base, true);
-    s.tev_register(1, 11);                // the step: texel 11 no longer passes
+    s.tev_register(1, 11); // the step: texel 11 no longer passes
     EXPECT_EQ(key(1) == base, false);
     s.tev_register(1, 10);
-    put_float(s.xf, 0x1020, 1.0f / 8);    // the projection
+    put_float(s.xf, 0x1020, 1.0f / 8); // the projection
     EXPECT_EQ(key(1) == base, false);
 }
 
 // Reference: Dolphin's 28.4 rounding and top-left fill rule, pixel by pixel.
 std::uint64_t reference_quads(const std::vector<std::uint8_t>& tex, int size, const float (*xy)[2], int triangles) {
-    const auto iround = [](float x) { const int t = int(x); return (x - float(t)) >= 0.5f ? t + 1 : t; };
+    const auto iround = [](float x) {
+        const int t = int(x);
+        return (x - float(t)) >= 0.5f ? t + 1 : t;
+    };
     std::uint64_t quads = 0;
     for (int t = 0; t < triangles; ++t) {
         std::int64_t X[3], Y[3];
-        for (int k = 0; k < 3; ++k) { X[k] = iround(16.0f * xy[3 * t + k][0]) - 9; Y[k] = iround(16.0f * xy[3 * t + k][1]) - 9; }
+        for (int k = 0; k < 3; ++k) {
+            X[k] = iround(16.0f * xy[3 * t + k][0]) - 9;
+            Y[k] = iround(16.0f * xy[3 * t + k][1]) - 9;
+        }
         const std::int64_t area = (Y[0] - Y[1]) * (X[0] - X[2]) - (X[0] - X[1]) * (Y[0] - Y[2]);
         if (area == 0) continue;
-        if (area < 0) { std::swap(X[1], X[2]); std::swap(Y[1], Y[2]); }
+        if (area < 0) {
+            std::swap(X[1], X[2]);
+            std::swap(Y[1], Y[2]);
+        }
         std::int64_t C[3], DX[3], DY[3];
         for (int e = 0; e < 3; ++e) {
             const int a = e, b = (e + 1) % 3;
-            DX[e] = X[a] - X[b]; DY[e] = Y[a] - Y[b];
+            DX[e] = X[a] - X[b];
+            DY[e] = Y[a] - Y[b];
             C[e] = DY[e] * X[a] - DX[e] * Y[a];
             if (DY[e] < 0 || (DY[e] == 0 && DX[e] > 0)) ++C[e];
         }
@@ -340,7 +352,8 @@ std::uint64_t reference_quads(const std::vector<std::uint8_t>& tex, int size, co
                 for (int p = 0; p < 4 && !pass; ++p) {
                     const int x = bx + (p & 1), y = by + (p >> 1);
                     bool in = true;
-                    for (int e = 0; e < 3; ++e) in = in && C[e] + DX[e] * (std::int64_t(y) << 4) - DY[e] * (std::int64_t(x) << 4) > 0;
+                    for (int e = 0; e < 3; ++e)
+                        in = in && C[e] + DX[e] * (std::int64_t(y) << 4) - DY[e] * (std::int64_t(x) << 4) > 0;
                     pass = in && tex[std::size_t(y * size + x)] > 0;
                 }
                 quads += pass;
@@ -353,11 +366,14 @@ void test_random_triangles_match_reference() {
     const int size = 64;
     Setup s(size, size);
     std::uint32_t seed = 12345;
-    const auto next = [&seed] { seed = seed * 1664525u + 1013904223u; return seed >> 8; };
+    const auto next = [&seed] {
+        seed = seed * 1664525u + 1013904223u;
+        return seed >> 8;
+    };
     for (auto& t : s.texels) t = (next() % 7 == 0) ? std::uint8_t(1 + next() % 255) : 0;
     const int triangles = 400;
     std::vector<float> xy(std::size_t(triangles) * 6);
-    for (float& c : xy) c = float(next() % 7000) / 100.0f - 3.0f;  // -3 .. 67, past the edges too
+    for (float& c : xy) c = float(next() % 7000) / 100.0f - 3.0f; // -3 .. 67, past the edges too
     std::vector<MetricVertex> v(std::size_t(triangles) * 3);
     std::vector<std::uint16_t> indices(v.size());
     for (std::size_t i = 0; i < v.size(); ++i) {
@@ -369,14 +385,17 @@ void test_random_triangles_match_reference() {
     MetricCount c;
     count_triangles(r, v.data(), v.size(), indices.data(), indices.size(), textures, c);
     EXPECT_EQ(c.unsupported == nullptr, true);
-    EXPECT_EQ(c.quads, reference_quads(s.texels, size, reinterpret_cast<const float(*)[2]>(xy.data()), triangles));
+    EXPECT_EQ(c.quads, reference_quads(s.texels, size, reinterpret_cast<const float (*)[2]>(xy.data()), triangles));
 }
 
 void test_large_layer_matches_reference() {
     const int size = 512;
     Setup s(size, size);
     std::uint32_t seed = 777;
-    const auto next = [&seed] { seed = seed * 1664525u + 1013904223u; return seed >> 8; };
+    const auto next = [&seed] {
+        seed = seed * 1664525u + 1013904223u;
+        return seed >> 8;
+    };
     for (auto& t : s.texels) t = (next() % 6 == 0) ? std::uint8_t(1 + next() % 255) : 0;
     const float w = float(size);
     const float xy[6][2] = {{0, 0}, {w, 0}, {w, w}, {0, 0}, {w, w}, {0, w}};
@@ -395,9 +414,9 @@ void test_two_lookups_match_one() {
     for (int i = 0; i < 16; ++i) one.texel(i, 15 - i, 20 + 13 * i);
     const MetricCount a = count_quad(one, 16, 16);
     Setup two = one;
-    two.bp[0x00] = 2 | 1u << 10;                 // two texgens, two stages
-    two.bp[0x28] = 1u << 6 | 1u << 15 | 1u << 18;  // stage 1 reads TEXCOORD1
-    two.xf[0x1041] = 6u << 7;                    // TEXCOORD1 from TEX1
+    two.bp[0x00] = 2 | 1u << 10;                  // two texgens, two stages
+    two.bp[0x28] = 1u << 6 | 1u << 15 | 1u << 18; // stage 1 reads TEXCOORD1
+    two.xf[0x1041] = 6u << 7;                     // TEXCOORD1 from TEX1
     two.bp[0x32] = 15;
     two.bp[0x33] = 15;
     const MetricVertex v[4] = {vertex(0, 0, 0, 0), vertex(16, 0, 1, 0), vertex(16, 16, 1, 1), vertex(0, 16, 0, 1)};
@@ -422,8 +441,8 @@ void test_negative_register_is_scaled() {
     s.bp[0x00] = 1 | 1u << 10;
     s.bp[0x28] = 1u << 6 | 1u << 18;
     s.bp[0xc0] = s.bp[0xc2] = 15u | 15u << 4 | 15u << 8 | 15u << 12 | 1u << 19;
-    s.bp[0xc1] = 1u << 4 | 7u << 7 | 7u << 10 | 7u << 13 | 1u << 20;  // A0 * 2, not clamped
-    s.bp[0xc3] = 0u << 4 | 7u << 7 | 7u << 10 | 4u << 13 | 1u << 19;  // TEXA + APREV
+    s.bp[0xc1] = 1u << 4 | 7u << 7 | 7u << 10 | 7u << 13 | 1u << 20; // A0 * 2, not clamped
+    s.bp[0xc3] = 0u << 4 | 7u << 7 | 7u << 10 | 4u << 13 | 1u << 19; // TEXA + APREV
     s.texel(1, 5, 200);
     s.texel(5, 6, 201);
     const MetricCount c = count_quad(s, 8, 8);
@@ -431,7 +450,7 @@ void test_negative_register_is_scaled() {
     EXPECT_EQ(c.quads, 1);
 }
 
-}  // namespace
+} // namespace
 
 int main() {
     test_single_texel();

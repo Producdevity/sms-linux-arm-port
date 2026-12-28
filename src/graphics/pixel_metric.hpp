@@ -11,9 +11,9 @@
 namespace sms::graphics {
 
 struct MetricRegisters {
-    const std::uint32_t* bp = nullptr;                   // 256 BP registers
-    std::array<std::array<std::uint32_t, 8>, 2> tev{};   // [konst bank][0xE0..0xE7 - 0xE0], low 23 bits
-    const std::uint32_t* xf = nullptr;                   // 0x1058 XF words: memory, then registers at 0x1000
+    const std::uint32_t* bp = nullptr;                 // 256 BP registers
+    std::array<std::array<std::uint32_t, 8>, 2> tev{}; // [konst bank][0xE0..0xE7 - 0xE0], low 23 bits
+    const std::uint32_t* xf = nullptr;                 // 0x1058 XF words: memory, then registers at 0x1000
 };
 
 struct MetricVertex {

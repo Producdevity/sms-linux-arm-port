@@ -3,65 +3,69 @@
 
 Series entries named sms-pc-port/<file> come from the pinned sms-pc-port
 submodule's decomp-patches (MIT); the others are this port's own."""
+
 import argparse
 import filecmp
 import hashlib
 import json
 import os
 import re
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = ".sunshine-port.json"
 
 
 _LITERAL = re.compile(
-    r'(?P<comment>//[^\n]*(?:\n|$)|/\*[\s\S]*?\*/)'
+    r"(?P<comment>//[^\n]*(?:\n|$)|/\*[\s\S]*?\*/)"
     r'|(?P<raw>(?P<raw_prefix>u8|u|U|L)?R"(?P<delimiter>[^ ()\\\t\r\n]{0,16})'
     r'\([\s\S]*?\)(?P=delimiter)")'
     r'|(?P<quoted>(?P<prefix>u8|u|U|L)?(?P<quote>["\'])'
-    r'(?:\\[\s\S]|(?!(?P=quote))[^\\\r\n])*(?P=quote))'
+    r"(?:\\[\s\S]|(?!(?P=quote))[^\\\r\n])*(?P=quote))"
 )
 
 
 def narrow_literal_bytes(source):
     """Encode non-ASCII narrow literals as Shift-JIS bytes, as MWCC -multibyte did."""
+
     def replace(match):
         token = match.group()
-        if match.group('comment') or token.isascii():
+        if match.group("comment") or token.isascii():
             return token
-        if match.group('raw'):
-            if match.group('raw_prefix'):
+        if match.group("raw"):
+            if match.group("raw_prefix"):
                 return token
-            delimiter = match.group('delimiter')
-            content = token[len(delimiter) + 3:-(len(delimiter) + 2)]
-            return '"' + ''.join(f'\\{byte:03o}' for byte in content.encode('cp932')) + '"'
-        if match.group('prefix'):
+            delimiter = match.group("delimiter")
+            content = token[len(delimiter) + 3 : -(len(delimiter) + 2)]
+            return '"' + "".join(f"\\{byte:03o}" for byte in content.encode("cp932")) + '"'
+        if match.group("prefix"):
             return token
-        return ''.join(char if ord(char) < 128 else
-                       ''.join(f'\\{byte:03o}' for byte in char.encode('cp932'))
-                       for char in token)
+        return "".join(
+            char if ord(char) < 128 else "".join(f"\\{byte:03o}" for byte in char.encode("cp932")) for char in token
+        )
+
     return _LITERAL.sub(replace, source)
 
 
 def prepare_execution_strings(root):
-    for path in root.rglob('*'):
+    for path in root.rglob("*"):
         if path.is_file():
-            if path.suffix not in ('.c', '.cpp', '.h', '.hpp', '.inl', '.pch', '.mch'):
+            if path.suffix not in (".c", ".cpp", ".h", ".hpp", ".inl", ".pch", ".mch"):
                 continue
-            original = path.read_text(encoding='utf-8')
+            original = path.read_text(encoding="utf-8")
             converted = narrow_literal_bytes(original)
             if converted != original:
-                path.write_text(converted, encoding='utf-8')
+                path.write_text(converted, encoding="utf-8")
 
 
 def git(cwd, *args, **kwargs):
-    return subprocess.run(["git", "-C", str(cwd), *args], check=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs)
+    return subprocess.run(
+        ["git", "-C", str(cwd), *args], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **kwargs
+    )
 
 
 def tree_digest(root):
@@ -100,7 +104,7 @@ def prepare(source, output, lock_path, series_path):
             continue
         if name.startswith("sms-pc-port/"):
             base = (ROOT / "third_party/sms-pc-port/decomp-patches").resolve()
-            patch = (base / name[len("sms-pc-port/"):]).resolve()
+            patch = (base / name[len("sms-pc-port/") :]).resolve()
         else:
             base = series_path.parent.resolve()
             patch = (base / name).resolve()
@@ -111,8 +115,7 @@ def prepare(source, output, lock_path, series_path):
         patches.append(patch)
     identity = {
         "revision": revision,
-        "patches": [{"name": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-                    for p in patches],
+        "patches": [{"name": p.name, "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in patches],
         "preparer": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
     }
     marker = output / MARKER
@@ -130,13 +133,19 @@ def prepare(source, output, lock_path, series_path):
     output.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix=f".{output.name}-", dir=output.parent))
     try:
-        subprocess.run(["git", "clone", "--quiet", "--shared", "--no-checkout",
-                        str(source), str(stage)], check=True, capture_output=True)
+        subprocess.run(
+            ["git", "clone", "--quiet", "--shared", "--no-checkout", str(source), str(stage)],
+            check=True,
+            capture_output=True,
+        )
         git(stage, "checkout", "--quiet", "--detach", revision)
         for patch in patches:
             # patch(1) tolerates offsets and fuzz, which sms-pc-port's series needs.
-            subprocess.run(["patch", "-p1", "--batch", "--forward", "--quiet", "-d", str(stage), "-i", str(patch)],
-                           check=True, capture_output=True)
+            subprocess.run(
+                ["patch", "-p1", "--batch", "--forward", "--quiet", "-d", str(stage), "-i", str(patch)],
+                check=True,
+                capture_output=True,
+            )
         # patch(1) keeps a .orig copy of each file it fuzzed.
         for leftover in stage.rglob("*.orig"):
             if leftover.is_file() and stage in leftover.parents:
@@ -145,15 +154,14 @@ def prepare(source, output, lock_path, series_path):
         if output.exists():
             for path in stage.rglob("*"):
                 previous = output / path.relative_to(stage)
-                if (path.is_symlink() or previous.is_symlink() or
-                        not path.is_file() or not previous.is_file()):
+                if path.is_symlink() or previous.is_symlink() or not path.is_file() or not previous.is_file():
                     continue
-                if (path.stat().st_mode == previous.stat().st_mode and
-                        filecmp.cmp(path, previous, shallow=False)):
+                if path.stat().st_mode == previous.stat().st_mode and filecmp.cmp(path, previous, shallow=False):
                     os.utime(path, ns=(path.stat().st_atime_ns, previous.stat().st_mtime_ns))
         shutil.rmtree(stage / ".git")
-        (stage / MARKER).write_text(json.dumps(
-            {"inputs": identity, "tree_sha256": tree_digest(stage)}, indent=2) + "\n")
+        (stage / MARKER).write_text(
+            json.dumps({"inputs": identity, "tree_sha256": tree_digest(stage)}, indent=2) + "\n"
+        )
         backup = output.with_name(output.name + ".previous")
         if backup.exists():
             raise ValueError(f"Previous output requires inspection: {backup}")

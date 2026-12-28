@@ -56,7 +56,9 @@ bool konst_color(const Tev& tev, int sel, Rgba& out) {
     if (sel < 12) return false;
     const Rgba& k = tev.konst[std::size_t(sel & 3)];
     if (sel < 16) {
-        out.r = k.r; out.g = k.g; out.b = k.b;
+        out.r = k.r;
+        out.g = k.g;
+        out.b = k.b;
     } else {
         const int v = sel < 20 ? k.r : sel < 24 ? k.g : sel < 28 ? k.b : k.a;
         out.r = out.g = out.b = v;
@@ -65,7 +67,10 @@ bool konst_color(const Tev& tev, int sel, Rgba& out) {
 }
 
 bool konst_alpha(const Tev& tev, int sel, int& out) {
-    if (sel < 8) { out = konst_fraction[sel]; return true; }
+    if (sel < 8) {
+        out = konst_fraction[sel];
+        return true;
+    }
     if (sel < 16) return false;
     const Rgba& k = tev.konst[std::size_t(sel & 3)];
     out = sel < 20 ? k.r : sel < 24 ? k.g : sel < 28 ? k.b : k.a;
@@ -133,7 +138,7 @@ int tev_alpha(const Tev& tev, const int* texel) {
             case 12: v.r = v.g = v.b = 255; break;
             case 13: v.r = v.g = v.b = 128; break;
             case 14: v = k; break;
-            default: break;  // 15 is zero; rasterized colour (10, 11) is refused earlier
+            default: break; // 15 is zero; rasterized colour (10, 11) is refused earlier
             }
             return v;
         };
@@ -167,10 +172,22 @@ int tev_alpha(const Tev& tev, const int* texel) {
             for (int i = 0; i < 3; ++i) {
                 std::uint32_t a, b;
                 switch (cscale) {
-                case 0: a = a24 & 0xff; b = b24 & 0xff; break;
-                case 1: a = a24 & 0xffff; b = b24 & 0xffff; break;
-                case 2: a = a24; b = b24; break;
-                default: a = std::uint32_t(in_a[i]); b = std::uint32_t(in_b[i]); break;
+                case 0:
+                    a = a24 & 0xff;
+                    b = b24 & 0xff;
+                    break;
+                case 1:
+                    a = a24 & 0xffff;
+                    b = b24 & 0xffff;
+                    break;
+                case 2:
+                    a = a24;
+                    b = b24;
+                    break;
+                default:
+                    a = std::uint32_t(in_a[i]);
+                    b = std::uint32_t(in_b[i]);
+                    break;
                 }
                 out[i] = in_d[i] + ((cop ? a == b : a > b) ? in_c[i] : 0);
             }
@@ -184,10 +201,22 @@ int tev_alpha(const Tev& tev, const int* texel) {
             const std::uint32_t a24 = std::uint32_t(in_a[2] << 16 | in_a[1] << 8 | in_a[0]);
             const std::uint32_t b24 = std::uint32_t(in_b[2] << 16 | in_b[1] << 8 | in_b[0]);
             switch (ascale) {
-            case 0: a = a24 & 0xff; b = b24 & 0xff; break;
-            case 1: a = a24 & 0xffff; b = b24 & 0xffff; break;
-            case 2: a = a24; b = b24; break;
-            default: a = std::uint32_t(aa); b = std::uint32_t(ab); break;
+            case 0:
+                a = a24 & 0xff;
+                b = b24 & 0xff;
+                break;
+            case 1:
+                a = a24 & 0xffff;
+                b = b24 & 0xffff;
+                break;
+            case 2:
+                a = a24;
+                b = b24;
+                break;
+            default:
+                a = std::uint32_t(aa);
+                b = std::uint32_t(ab);
+                break;
             }
             alpha = ad + ((aop ? a == b : a > b) ? ac_ : 0);
         }
@@ -229,7 +258,7 @@ struct Projected {
     float x = 0, y = 0;
     float w = 1;
     std::array<std::array<float, 3>, 8> tex{};
-    int z_side = 0;       // -1 beyond the far plane, 1 in front of the near plane, 0 inside
+    int z_side = 0; // -1 beyond the far plane, 1 in front of the near plane, 0 inside
 };
 
 struct Slope {
@@ -244,13 +273,15 @@ Slope slope(float f0, float f1, float f2, const Projected& v0, const Projected& 
     return {f0, a / c, b / c, v0.x, v0.y};
 }
 
-}  // namespace
+} // namespace
 
 unsigned primitive_triangles(std::uint8_t primitive, unsigned vertices) {
     switch (primitive) {
-    case 0x80: case 0x88: return vertices / 4 * 2;
+    case 0x80:
+    case 0x88: return vertices / 4 * 2;
     case 0x90: return vertices / 3;
-    case 0x98: case 0xa0: return vertices >= 3 ? vertices - 2 : 0;
+    case 0x98:
+    case 0xa0: return vertices >= 3 ? vertices - 2 : 0;
     default: return 0;
     }
 }
@@ -303,7 +334,8 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
             const std::uint32_t ra = r.tev[0][std::size_t(2 * i)], bg = r.tev[0][std::size_t(2 * i + 1)];
             tev.reg[std::size_t(i)] = {sign11(ra), sign11(bg >> 12), sign11(bg), sign11(ra >> 12)};
             const std::uint32_t kra = r.tev[1][std::size_t(2 * i)], kbg = r.tev[1][std::size_t(2 * i + 1)];
-            tev.konst[std::size_t(i)] = {int(kra & 0xff), int((kbg >> 12) & 0xff), int(kbg & 0xff), int((kra >> 12) & 0xff)};
+            tev.konst[std::size_t(i)] = {int(kra & 0xff), int((kbg >> 12) & 0xff), int(kbg & 0xff),
+                                         int((kra >> 12) & 0xff)};
         }
         tev.alpha_test = bp[0xf3];
 
@@ -334,7 +366,7 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
             }
             p.stage_lookup[std::size_t(s)] = -1;
             if (!st.texture) continue;
-            if (texgens == 0) continue;  // the lookup reads black
+            if (texgens == 0) continue; // the lookup reads black
             const int texcoord = st.texcoord < texgens ? st.texcoord : 0;
             const int map = st.texmap;
             int found = -1;
@@ -348,7 +380,8 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
                 const std::uint32_t image0 = bp[(map < 4 ? 0x88 : 0xa8) + slot];
                 const std::uint32_t image3 = bp[(map < 4 ? 0x94 : 0xb4) + slot];
                 if (((image0 >> 20) & 0xf) != 1) return refuse("texture format other than I8");
-                if ((mode0 >> 4) & 1 || (mode0 >> 7) & 1 || (mode0 >> 5) & 3) return refuse("filtered or mipmapped texture");
+                if ((mode0 >> 4) & 1 || (mode0 >> 7) & 1 || (mode0 >> 5) & 3)
+                    return refuse("filtered or mipmapped texture");
                 lk.wrap_s = mode0 & 3;
                 lk.wrap_t = (mode0 >> 2) & 3;
                 if (lk.wrap_s == 3 || lk.wrap_t == 3) return refuse("reserved texture wrap mode");
@@ -368,7 +401,9 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
         p.single = p.lookup_count <= 1;
         if (p.single) {
             std::uint64_t h = std::uint64_t(tev.stages) << 32 | tev.alpha_test;
-            const auto add = [&h](std::uint64_t v) { h = (h ^ (v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2))) * 0xff51afd7ed558ccdull; };
+            const auto add = [&h](std::uint64_t v) {
+                h = (h ^ (v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2))) * 0xff51afd7ed558ccdull;
+            };
             for (int s = 0; s < tev.stages; ++s) {
                 const Stage& st = tev.stage[std::size_t(s)];
                 add(std::uint64_t(st.color) << 32 | st.alpha);
@@ -380,7 +415,8 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
                 const Rgba& k = tev.konst[std::size_t(i)];
                 add(std::uint64_t(std::uint16_t(c.r)) | std::uint64_t(std::uint16_t(c.g)) << 16 |
                     std::uint64_t(std::uint16_t(c.b)) << 32 | std::uint64_t(std::uint16_t(c.a)) << 48);
-                add(std::uint64_t(k.r) | std::uint64_t(k.g) << 16 | std::uint64_t(k.b) << 32 | std::uint64_t(k.a) << 48);
+                add(std::uint64_t(k.r) | std::uint64_t(k.g) << 16 | std::uint64_t(k.b) << 32 |
+                    std::uint64_t(k.a) << 48);
             }
             const auto cached = tables ? tables->find(h) : MetricTables::iterator{};
             if (tables && cached != tables->end()) {
@@ -388,7 +424,8 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
             } else {
                 std::array<int, 16> texel{};
                 for (int v = 0; v < 256; ++v) {
-                    for (int s = 0; s < tev.stages; ++s) texel[std::size_t(s)] = p.stage_lookup[std::size_t(s)] < 0 ? 0 : v;
+                    for (int s = 0; s < tev.stages; ++s)
+                        texel[std::size_t(s)] = p.stage_lookup[std::size_t(s)] < 0 ? 0 : v;
                     p.pass_by_texel[std::size_t(v)] = alpha_test(tev.alpha_test, tev_alpha(tev, texel.data()));
                 }
                 if (tables) {
@@ -415,7 +452,8 @@ MetricDraw::MetricDraw(const MetricRegisters& r, MetricTextures& textures, Metri
         p.vp_x = xf_float(xf, 0x101d) - float(offset_x);
         p.vp_y = xf_float(xf, 0x101e) - float(offset_y);
         p.dual = xf[0x1012] & 1;
-        for (int l = 0; l < p.lookup_count; ++l) p.used_texcoord[std::size_t(p.lookups[std::size_t(l)].texcoord)] = true;
+        for (int l = 0; l < p.lookup_count; ++l)
+            p.used_texcoord[std::size_t(p.lookups[std::size_t(l)].texcoord)] = true;
         for (int i = 0; i < 8; ++i) {
             if (!p.used_texcoord[std::size_t(i)]) continue;
             const std::uint32_t info = xf[0x1040 + std::size_t(i)];
@@ -442,7 +480,11 @@ std::uint64_t MetricDraw::key(const MetricVertex* vertices, std::size_t vertex_c
         h ^= v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2);
         h *= 0xff51afd7ed558ccdull;
     };
-    const auto add_float = [&](float f) { std::uint32_t u; std::memcpy(&u, &f, 4); add(u); };
+    const auto add_float = [&](float f) {
+        std::uint32_t u;
+        std::memcpy(&u, &f, 4);
+        add(u);
+    };
     add(std::uint64_t(p.nothing_passes) | std::uint64_t(p.empty_scissor) << 1 | std::uint64_t(p.single) << 2 |
         std::uint64_t(p.orthographic) << 3 | std::uint64_t(p.dual) << 4);
     if (p.single) {
@@ -459,9 +501,11 @@ std::uint64_t MetricDraw::key(const MetricVertex* vertices, std::size_t vertex_c
             add(std::uint64_t(st.kcsel) | std::uint64_t(st.kasel) << 8 | std::uint64_t(st.texture) << 16 |
                 std::uint64_t(std::uint32_t(p.stage_lookup[std::size_t(s)])) << 32);
         }
-        for (const Rgba& c : p.tev.reg) add(std::uint64_t(std::uint16_t(c.r)) | std::uint64_t(std::uint16_t(c.g)) << 16 |
-                                            std::uint64_t(std::uint16_t(c.b)) << 32 | std::uint64_t(std::uint16_t(c.a)) << 48);
-        for (const Rgba& c : p.tev.konst) add(std::uint64_t(c.r) | std::uint64_t(c.g) << 16 | std::uint64_t(c.b) << 32 | std::uint64_t(c.a) << 48);
+        for (const Rgba& c : p.tev.reg)
+            add(std::uint64_t(std::uint16_t(c.r)) | std::uint64_t(std::uint16_t(c.g)) << 16 |
+                std::uint64_t(std::uint16_t(c.b)) << 32 | std::uint64_t(std::uint16_t(c.a)) << 48);
+        for (const Rgba& c : p.tev.konst)
+            add(std::uint64_t(c.r) | std::uint64_t(c.g) << 16 | std::uint64_t(c.b) << 32 | std::uint64_t(c.a) << 48);
     }
     for (int l = 0; l < p.lookup_count; ++l) {
         const Lookup& lk = p.lookups[std::size_t(l)];
@@ -473,7 +517,10 @@ std::uint64_t MetricDraw::key(const MetricVertex* vertices, std::size_t vertex_c
     add(std::uint64_t(std::uint32_t(p.scissor_left)) | std::uint64_t(std::uint32_t(p.scissor_top)) << 16 |
         std::uint64_t(std::uint32_t(p.scissor_right)) << 32 | std::uint64_t(std::uint32_t(p.scissor_bottom)) << 48);
     for (float f : p.projection) add_float(f);
-    add_float(p.vp_wd); add_float(p.vp_ht); add_float(p.vp_x); add_float(p.vp_y);
+    add_float(p.vp_wd);
+    add_float(p.vp_ht);
+    add_float(p.vp_x);
+    add_float(p.vp_y);
     for (int i = 0; i < 8; ++i)
         if (p.used_texcoord[std::size_t(i)]) {
             add(std::uint64_t(i) << 56 | std::uint64_t(p.texgen[std::size_t(i)]) << 24 | p.post[std::size_t(i)]);
@@ -489,7 +536,11 @@ std::uint64_t MetricDraw::key(const MetricVertex* vertices, std::size_t vertex_c
         for (int k = 0; k < 9; ++k) {
             if (k > 0 && !p.used_texcoord[std::size_t(k - 1)]) continue;
             const std::uint8_t row = mv.matrix_rows[std::size_t(k)];
-            if (!row_seen[row]) { row_seen[row] = true; add(row); add_row(std::size_t(row) * 4); }
+            if (!row_seen[row]) {
+                row_seen[row] = true;
+                add(row);
+                add_row(std::size_t(row) * 4);
+            }
         }
     }
     if (p.dual)
@@ -503,7 +554,10 @@ std::uint64_t MetricDraw::key(const MetricVertex* vertices, std::size_t vertex_c
             if (!p.used_texcoord[std::size_t(i)]) continue;
             add(mv.matrix_rows[std::size_t(1 + i)]);
             const unsigned row = (p.texgen[std::size_t(i)] >> 7) & 0x1f;
-            if (row >= 5) { add_float(mv.texcoords[row - 5][0]); add_float(mv.texcoords[row - 5][1]); }
+            if (row >= 5) {
+                add_float(mv.texcoords[row - 5][0]);
+                add_float(mv.texcoords[row - 5][1]);
+            }
         }
     }
     add(index_count);
@@ -517,7 +571,10 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
     const std::size_t triangles = index_count / 3;
     count.triangles += triangles;
     if (!triangles || count.unsupported) return;
-    if (pl.unsupported) { count.unsupported = pl.unsupported; return; }
+    if (pl.unsupported) {
+        count.unsupported = pl.unsupported;
+        return;
+    }
     if (pl.nothing_passes || pl.empty_scissor) return;
     const auto refuse = [&](const char* why) { count.unsupported = why; };
     const std::uint32_t* xf = pl.xf;
@@ -561,16 +618,24 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
             const unsigned row = (info >> 7) & 0x1f;
             float src[3];
             if (row == 0) {
-                src[0] = v.position[0]; src[1] = v.position[1]; src[2] = v.position[2];
+                src[0] = v.position[0];
+                src[1] = v.position[1];
+                src[2] = v.position[2];
             } else {
                 const auto& t = v.texcoords[row - 5];
-                src[0] = t[0]; src[1] = t[1]; src[2] = 1.0f;
+                src[0] = t[0];
+                src[1] = t[1];
+                src[2] = 1.0f;
             }
-            for (float& s : src) if (std::isnan(s)) s = 1.0f;
+            for (float& s : src)
+                if (std::isnan(s)) s = 1.0f;
             const std::size_t tm = std::size_t(v.matrix_rows[std::size_t(1 + i)]) * 4;
             float out[3];
             for (int k = 0; k < 3; ++k) {
-                if (k == 2 && !stq) { out[2] = 1.0f; break; }
+                if (k == 2 && !stq) {
+                    out[2] = 1.0f;
+                    break;
+                }
                 out[k] = xf_float(xf, tm + 4 * k) * src[0] + xf_float(xf, tm + 4 * k + 1) * src[1] +
                          (abc1 ? xf_float(xf, tm + 4 * k + 2) * src[2] : xf_float(xf, tm + 4 * k + 2)) +
                          xf_float(xf, tm + 4 * k + 3);
@@ -581,7 +646,8 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
                 float in[3] = {out[0], out[1], out[2]};
                 if ((post >> 8) & 1) {
                     const float length = std::sqrt(in[0] * in[0] + in[1] * in[1] + in[2] * in[2]);
-                    if (length > 0) for (float& c : in) c /= length;
+                    if (length > 0)
+                        for (float& c : in) c /= length;
                 }
                 for (int k = 0; k < 3; ++k)
                     out[k] = xf_float(xf, pm + 4 * k) * in[0] + xf_float(xf, pm + 4 * k + 1) * in[1] +
@@ -706,7 +772,8 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
                     // differently.
                     if (xs < xe && st.dfdx == 0.0f) {
                         const float t = (t_row + st.dfdx * float(xs)) * 128.0f;
-                        const float s0 = (s_row + ss.dfdx * float(xs)) * 128.0f, s1 = (s_row + ss.dfdx * float(xe - 1)) * 128.0f;
+                        const float s0 = (s_row + ss.dfdx * float(xs)) * 128.0f,
+                                    s1 = (s_row + ss.dfdx * float(xe - 1)) * 128.0f;
                         if (t >= 0.0f && t < float(lk.height) * 128.0f && std::min(s0, s1) >= 0.0f &&
                             std::max(s0, s1) < float(lk.width) * 128.0f - 1.0f) {
                             const std::uint8_t* row = texels + std::size_t(int(t) >> 7) * std::size_t(lk.width);
@@ -724,7 +791,8 @@ void MetricDraw::count(const MetricVertex* vertices, std::size_t vertex_count, c
                         if (mark) continue;
                         const float s = std::clamp((s_row + ss.dfdx * float(x)) * 128.0f, -2.0e9f, 2.0e9f);
                         const float t = std::clamp((t_row + st.dfdx * float(x)) * 128.0f, -2.0e9f, 2.0e9f);
-                        const int tx = wrap(int(s) >> 7, lk.wrap_s, lk.width), ty = wrap(int(t) >> 7, lk.wrap_t, lk.height);
+                        const int tx = wrap(int(s) >> 7, lk.wrap_s, lk.width),
+                                  ty = wrap(int(t) >> 7, lk.wrap_t, lk.height);
                         if (pl.pass_by_texel[texels[std::size_t(ty) * std::size_t(lk.width) + std::size_t(tx)]])
                             mark = 1, any = true;
                     }

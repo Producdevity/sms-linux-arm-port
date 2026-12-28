@@ -31,7 +31,8 @@ static GameCubePad read(std::uint32_t buttons, bool l2, bool r2, std::int16_t ri
 int main() {
     using namespace pad_button;
     check(read(0, false, false).trigger_right == 0, "no spray at rest");
-    check(read(0, false, true).buttons == 0 && read(0, false, true).trigger_right == 150, "R2 sprays without the click");
+    check(read(0, false, true).buttons == 0 && read(0, false, true).trigger_right == 150,
+          "R2 sprays without the click");
     check(read(0, true, false).buttons == z && read(0, true, false).trigger_right == 0, "L2 opens the map");
     check(read(0, true, true).buttons == z && read(0, true, true).trigger_right == 150, "L2 and R2 do both");
     const auto both = read(bit(Input::right_shoulder), false, true);

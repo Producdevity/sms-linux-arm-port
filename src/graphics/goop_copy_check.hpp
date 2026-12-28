@@ -21,7 +21,8 @@ public:
         waiting_ = true;
     }
     bool waiting() const { return waiting_; }
-    std::optional<std::size_t> finish(Clock::time_point now, bool landed, const std::uint8_t* memory, std::size_t bytes) {
+    std::optional<std::size_t> finish(Clock::time_point now, bool landed, const std::uint8_t* memory,
+                                      std::size_t bytes) {
         waiting_ = false;
         if (!landed || prediction.size() != bytes || now - started_ > longest_wait) return std::nullopt;
         std::size_t differ = 0;

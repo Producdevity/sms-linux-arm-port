@@ -14,7 +14,8 @@ public:
     explicit PixelMetricRenderer(starlet::gx_fifo::Renderer& inner);
     ~PixelMetricRenderer() override;
 
-    void draw(const starlet::gx::State& state, const starlet::gx::Draw& draw, starlet::gx::MemoryReader& memory) override;
+    void draw(const starlet::gx::State& state, const starlet::gx::Draw& draw,
+              starlet::gx::MemoryReader& memory) override;
     void wait_until_idle() override;
     void copy_display(const starlet::gx::DisplayCopy& copy, std::uint8_t* destination, std::size_t bytes) override;
     void copy_texture(const starlet::gx::TextureCopy& copy, std::uint8_t* destination, std::size_t bytes,
@@ -41,7 +42,8 @@ public:
     void wait_depth_readback(int handle) override;
     void release_depth_readback(int handle) override;
     void set_frame_ahead(bool ahead) override;
-    bool present(const starlet::gx::FramebufferView& frame, int drawable_width, int drawable_height, bool black) override;
+    bool present(const starlet::gx::FramebufferView& frame, int drawable_width, int drawable_height,
+                 bool black) override;
     std::vector<std::uint8_t> readback() override;
     void print_stats(const starlet::gx_fifo::GpuCounters& gpu) override;
 

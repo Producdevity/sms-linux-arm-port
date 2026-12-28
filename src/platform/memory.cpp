@@ -34,8 +34,8 @@ void initialize_memory() {
     // that range.
     std::uintptr_t alias_begin = 0, alias_end = 0;
     starlet::os::image_alias(alias_begin, alias_end);
-    const std::uintptr_t arena_base = alias_end > mem1_base + low_memory_size ? round_up(alias_end, arena_alignment)
-                                                                             : mem1_base + low_memory_size;
+    const std::uintptr_t arena_base =
+        alias_end > mem1_base + low_memory_size ? round_up(alias_end, arena_alignment) : mem1_base + low_memory_size;
     void* rest = mmap(reinterpret_cast<void*>(mem1_base + low_memory_size), mem1_size - low_memory_size,
                       PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
     if (rest != reinterpret_cast<void*>(mem1_base + low_memory_size))

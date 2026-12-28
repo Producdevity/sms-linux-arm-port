@@ -76,7 +76,7 @@ void note_once(const char* what) {
     }
 }
 
-}  // namespace
+} // namespace
 
 struct Shadow {
     std::uint32_t address = 0;
@@ -176,7 +176,8 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
             Shadow& s = it->second;
             bool stalest = true;
             for (const auto& [a, other] : shadows)
-                if (a != address && other.used_frame + 4 >= frame && other.refreshed_frame < s.refreshed_frame) stalest = false;
+                if (a != address && other.used_frame + 4 >= frame && other.refreshed_frame < s.refreshed_frame)
+                    stalest = false;
             if (frame >= next_refresh_frame && stalest) {
                 next_refresh_frame = frame + std::max<std::uint64_t>(4, size / 16384);
                 if (std::memcmp(bytes, s.memory.data(), size) != 0) {
@@ -199,7 +200,7 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         Shared& sh = shared();
         std::lock_guard<std::mutex> lock(sh.mutex);
         auto& queue = sh.by_token[token - first_counter_token];
-        if (queue.size() >= 8) queue.pop_front();  // its interrupts stopped
+        if (queue.size() >= 8) queue.pop_front(); // its interrupts stopped
         queue.push_back(interval);
     }
 
@@ -218,7 +219,8 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
             return;
         }
         ++draws;
-        const auto captured = starlet::gx::capture_vertices(state, draw, memory, starlet::gx::VertexLimits{}, &vertex_cache);
+        const auto captured =
+            starlet::gx::capture_vertices(state, draw, memory, starlet::gx::VertexLimits{}, &vertex_cache);
         if (!captured) {
             interval.triangles += primitive_triangles(draw.primitive, draw.vertex_count);
             if (!interval.unsupported) interval.unsupported = "draw whose vertices cannot be read";
@@ -339,7 +341,8 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         else pass = Pass::other;
     }
     const std::array<std::uint8_t, 256>* copy_table(const starlet::gx::TextureCopy& copy) {
-        const std::uint64_t key = mix(mix(pass_key, copy.format), std::uint64_t(copy.luminance) << 1 | std::uint64_t(copy.rgba6));
+        const std::uint64_t key =
+            mix(mix(pass_key, copy.format), std::uint64_t(copy.luminance) << 1 | std::uint64_t(copy.rgba6));
         const auto found = copy_tables.find(key);
         if (found != copy_tables.end()) return &found->second;
         starlet::gx::TextureCopy tile = copy;
@@ -372,7 +375,8 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         if (copy_tables.size() >= 64) copy_tables.clear();
         return &copy_tables.emplace(key, table).first->second;
     }
-    void copy(const starlet::gx::TextureCopy& copy, std::uint8_t* destination, std::size_t bytes, std::uint32_t address) {
+    void copy(const starlet::gx::TextureCopy& copy, std::uint8_t* destination, std::size_t bytes,
+              std::uint32_t address) {
         const Pass step = pass;
         pass = Pass::fresh;
         const auto it = shadows.find(address);
@@ -384,15 +388,15 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         const bool landed = s.last_write_back == 0 || inner.land_write_backs(s.last_write_back, verify_enabled());
         if (landed) s.last_write_back = 0;
         if (s.check.waiting()) {
-            if (const auto differ = s.check.finish(Clock::now(), landed, destination, bytes)) checked(s, destination, bytes, *differ);
+            if (const auto differ = s.check.finish(Clock::now(), landed, destination, bytes))
+                checked(s, destination, bytes, *differ);
             else ++unchecked;
         }
         const bool single_byte = copy.format == 1 || copy.format == 7 || (copy.format >= 8 && copy.format <= 10);
         const bool matches = step == Pass::base && pass_texture == address && copy.x == 0 && copy.y == 0 &&
                              copy.width == pass_width && copy.height == pass_height && !copy.half_scale &&
-                             !copy.filtered() && !copy.depth && !copy.strip && single_byte &&
-                             s.width == pass_width && s.height == pass_height &&
-                             bytes == std::size_t(s.width) * std::size_t(s.height) &&
+                             !copy.filtered() && !copy.depth && !copy.strip && single_byte && s.width == pass_width &&
+                             s.height == pass_height && bytes == std::size_t(s.width) * std::size_t(s.height) &&
                              copy.stride == std::size_t(s.width / 8) * 32;
         if (step != Pass::base) ++gpu_stamped;
         else if (!matches) ++gpu_unmatched;
@@ -427,17 +431,19 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
             int shown = 0;
             for (std::size_t i = 0; i < bytes && shown < 4; ++i)
                 if (memory[i] != s.check.prediction[i]) {
-                    std::printf("pixel metric: goop copy 0x%08x byte %zu: texel %u, CPU %u, GPU %u (%zu bytes differ)\n",
-                                s.address, i, i < s.input.size() ? unsigned(s.input[i]) : 0u, unsigned(s.check.prediction[i]),
-                                unsigned(memory[i]), differ);
+                    std::printf(
+                        "pixel metric: goop copy 0x%08x byte %zu: texel %u, CPU %u, GPU %u (%zu bytes differ)\n",
+                        s.address, i, i < s.input.size() ? unsigned(s.input[i]) : 0u, unsigned(s.check.prediction[i]),
+                        unsigned(memory[i]), differ);
                     ++shown;
                 }
             std::fflush(stdout);
             return;
         }
         s.cpu_off = true;
-        std::printf("pixel metric: CPU goop copy into 0x%08x differs from the GPU's in %zu of %zu bytes; the GPU's from now on\n",
-                    s.address, differ, bytes);
+        std::printf(
+            "pixel metric: CPU goop copy into 0x%08x differs from the GPU's in %zu of %zu bytes; the GPU's from now on\n",
+            s.address, differ, bytes);
         std::fflush(stdout);
     }
     void frame_end() {
@@ -452,14 +458,16 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
         }
         if (log_enabled() && Clock::now() - stats_at > std::chrono::seconds(10)) {
             stats_at = Clock::now();
-            std::printf("pixel metric: %llu intervals, %llu read, %llu draws (%llu cached), %.2f ms counting per frame, "
-                        "%zu textures, %llu refreshes; goop copies %llu CPU, %llu GPU (%llu stamped, %llu pending, %llu unmatched, %llu checks), %llu checked (%llu differed, %llu not read back)\n",
-                        (unsigned long long)intervals, (unsigned long long)shared().reads.load(std::memory_order_relaxed),
-                        (unsigned long long)draws, (unsigned long long)cache_hits,
-                        frame > stats_frame ? count_ms / double(frame - stats_frame) : 0.0, shadows.size(),
-                        (unsigned long long)refreshes, (unsigned long long)cpu_copies, (unsigned long long)gpu_copies,
-                        (unsigned long long)gpu_stamped, (unsigned long long)gpu_pending, (unsigned long long)gpu_unmatched,
-                        (unsigned long long)gpu_checks, (unsigned long long)checks, (unsigned long long)differed, (unsigned long long)unchecked);
+            std::printf(
+                "pixel metric: %llu intervals, %llu read, %llu draws (%llu cached), %.2f ms counting per frame, "
+                "%zu textures, %llu refreshes; goop copies %llu CPU, %llu GPU (%llu stamped, %llu pending, %llu unmatched, %llu checks), %llu checked (%llu differed, %llu not read back)\n",
+                (unsigned long long)intervals, (unsigned long long)shared().reads.load(std::memory_order_relaxed),
+                (unsigned long long)draws, (unsigned long long)cache_hits,
+                frame > stats_frame ? count_ms / double(frame - stats_frame) : 0.0, shadows.size(),
+                (unsigned long long)refreshes, (unsigned long long)cpu_copies, (unsigned long long)gpu_copies,
+                (unsigned long long)gpu_stamped, (unsigned long long)gpu_pending, (unsigned long long)gpu_unmatched,
+                (unsigned long long)gpu_checks, (unsigned long long)checks, (unsigned long long)differed,
+                (unsigned long long)unchecked);
             count_ms = 0;
             stats_frame = frame;
             std::fflush(stdout);
@@ -504,26 +512,37 @@ void PixelMetricRenderer::wait_until_idle() {
     inner_.wait_until_idle();
 }
 
-void PixelMetricRenderer::copy_display(const starlet::gx::DisplayCopy& copy, std::uint8_t* destination, std::size_t bytes) {
+void PixelMetricRenderer::copy_display(const starlet::gx::DisplayCopy& copy, std::uint8_t* destination,
+                                       std::size_t bytes) {
     impl_->frame_end();
     inner_.copy_display(copy, destination, bytes);
 }
 
-void PixelMetricRenderer::copy_texture(const starlet::gx::TextureCopy& copy, std::uint8_t* destination, std::size_t bytes,
-                                       std::uint32_t address) {
+void PixelMetricRenderer::copy_texture(const starlet::gx::TextureCopy& copy, std::uint8_t* destination,
+                                       std::size_t bytes, std::uint32_t address) {
     impl_->copy(copy, destination, bytes, address);
 }
 
 std::uint32_t PixelMetricRenderer::peek_depth(int x, int y) { return inner_.peek_depth(x, y); }
 std::uint32_t PixelMetricRenderer::peek_color(int x, int y) { return inner_.peek_color(x, y); }
-bool PixelMetricRenderer::resident_in(const void* data, std::size_t bytes) const { return inner_.resident_in(data, bytes); }
+bool PixelMetricRenderer::resident_in(const void* data, std::size_t bytes) const {
+    return inner_.resident_in(data, bytes);
+}
 void PixelMetricRenderer::before_dma_read(const void* data, std::size_t bytes) { inner_.before_dma_read(data, bytes); }
-void PixelMetricRenderer::before_dma_write(const void* data, std::size_t bytes) { inner_.before_dma_write(data, bytes); }
-void PixelMetricRenderer::write_back(std::uint32_t address, std::size_t bytes, bool on) { inner_.write_back(address, bytes, on); }
+void PixelMetricRenderer::before_dma_write(const void* data, std::size_t bytes) {
+    inner_.before_dma_write(data, bytes);
+}
+void PixelMetricRenderer::write_back(std::uint32_t address, std::size_t bytes, bool on) {
+    inner_.write_back(address, bytes, on);
+}
 std::uint64_t PixelMetricRenderer::write_backs_issued() const { return inner_.write_backs_issued(); }
-bool PixelMetricRenderer::land_write_backs(std::uint64_t through, bool wait) { return inner_.land_write_backs(through, wait); }
+bool PixelMetricRenderer::land_write_backs(std::uint64_t through, bool wait) {
+    return inner_.land_write_backs(through, wait);
+}
 int PixelMetricRenderer::snapshot_efb(const starlet::gx::EfbRegion& region) { return inner_.snapshot_efb(region); }
-int PixelMetricRenderer::snapshot_efb_exact(const starlet::gx::EfbRegion& region) { return inner_.snapshot_efb_exact(region); }
+int PixelMetricRenderer::snapshot_efb_exact(const starlet::gx::EfbRegion& region) {
+    return inner_.snapshot_efb_exact(region);
+}
 bool PixelMetricRenderer::snapshot_ready(int index) const { return inner_.snapshot_ready(index); }
 void PixelMetricRenderer::wait_snapshot(int index) { inner_.wait_snapshot(index); }
 bool PixelMetricRenderer::peek_depth_snapshot(int index, int x, int y, std::uint32_t& value) const {
@@ -542,7 +561,8 @@ bool PixelMetricRenderer::depth_readback_value(int handle, int x, int y, std::ui
 void PixelMetricRenderer::wait_depth_readback(int handle) { inner_.wait_depth_readback(handle); }
 void PixelMetricRenderer::release_depth_readback(int handle) { inner_.release_depth_readback(handle); }
 void PixelMetricRenderer::set_frame_ahead(bool ahead) { inner_.set_frame_ahead(ahead); }
-bool PixelMetricRenderer::present(const starlet::gx::FramebufferView& frame, int drawable_width, int drawable_height, bool black) {
+bool PixelMetricRenderer::present(const starlet::gx::FramebufferView& frame, int drawable_width, int drawable_height,
+                                  bool black) {
     return inner_.present(frame, drawable_width, drawable_height, black);
 }
 std::vector<std::uint8_t> PixelMetricRenderer::readback() { return inner_.readback(); }
@@ -570,7 +590,7 @@ void metric_draw_sync(std::uint16_t token) {
     sh.delivering = false;
 }
 
-}  // namespace
+} // namespace
 
 extern "C" unsigned sunshine_pixel_metric_clear(void) {
     auto& sh = sms::graphics::shared();

@@ -45,7 +45,7 @@ void test_leaves_out_the_next_stage() {
     expect(!check.waiting(), "a check from the last stage does not wait");
 }
 
-}  // namespace
+} // namespace
 
 int main() {
     test_compares_the_next_copy();

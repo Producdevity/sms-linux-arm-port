@@ -19,11 +19,17 @@ strip=$(sed -n 's/^CMAKE_STRIP:FILEPATH=//p' "$build/CMakeCache.txt")
 port="$out/sunshine"
 
 for binary in sunshine sunshine-setup; do
-    [ -f "$build/$binary" ] || { echo "missing $build/$binary; build the sunshine and sunshine-setup targets" >&2; exit 1; }
+    [ -f "$build/$binary" ] || {
+        echo "missing $build/$binary; build the sunshine and sunshine-setup targets" >&2
+        exit 1
+    }
 done
 # The images are captures of the game and stay out of the repository.
 for image in screenshot.jpg cover.jpg; do
-    [ -f "$root/packaging/ports/sunshine/$image" ] || { echo "missing packaging/ports/sunshine/$image (640x480 JPEG from a device capture)" >&2; exit 1; }
+    [ -f "$root/packaging/ports/sunshine/$image" ] || {
+        echo "missing packaging/ports/sunshine/$image (640x480 JPEG from a device capture)" >&2
+        exit 1
+    }
 done
 
 rm -rf "${port:?}" "${out:?}/sunshine.zip"
@@ -35,7 +41,10 @@ chmod 644 "$port/Super Mario Sunshine.sh" "$port/sunshine/sunshine-prepare"
 "$strip" -o "$port/sunshine/sunshine-setup" "$build/sunshine-setup"
 cp "$root/tools/assets/GMSE01-gamedata.sha1" "$port/sunshine/sunshine-gamedata.sha1"
 sed -n 's/^extern const char sunshine_port_version\[\] = "\(.*\)";$/\1/p' "$build/sunshine_version.cpp" > "$port/sunshine/VERSION"
-[ -s "$port/sunshine/VERSION" ] || { echo "no version in $build/sunshine_version.cpp" >&2; exit 1; }
+[ -s "$port/sunshine/VERSION" ] || {
+    echo "no version in $build/sunshine_version.cpp" >&2
+    exit 1
+}
 [ -z "${PROGRAM_LIST:-}" ] || cp "$PROGRAM_LIST" "$port/sunshine/programs.list"
 mkdir "$port/sunshine/gamefiles" "$port/sunshine/licenses"
 cp "$root/tools/assets/gamefiles-README.txt" "$port/sunshine/gamefiles/README.txt"
@@ -43,7 +52,10 @@ cp "$root/LICENSE" "$port/sunshine/licenses/LICENSE.sunshine.txt"
 cp "$root/third_party/sms/LICENSE" "$port/sunshine/licenses/LICENSE.sms-english.txt"
 cp "$root/third_party/sms-pc-port/LICENSE" "$port/sunshine/licenses/LICENSE.sms-pc-port.txt"
 starlet=$(sed -n 's/^SMS_STARLET_DIR:PATH=//p' "$build/CMakeCache.txt")
-[ -f "$starlet/LICENSE" ] || { echo "no Starlet LICENSE in $starlet" >&2; exit 1; }
+[ -f "$starlet/LICENSE" ] || {
+    echo "no Starlet LICENSE in $starlet" >&2
+    exit 1
+}
 cp "$starlet/LICENSE" "$port/sunshine/licenses/LICENSE.starlet.txt"
 cp "$starlet/third_party/zstd/LICENSE" "$port/sunshine/licenses/LICENSE.zstd.txt"
 cp "$root/third_party/sbc-port-overlay/LICENSE" "$port/sunshine/licenses/LICENSE.sbc-port-overlay.txt"

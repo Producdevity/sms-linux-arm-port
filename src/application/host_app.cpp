@@ -62,15 +62,16 @@ struct Display {
     SDL_Window* window = nullptr;
     SDL_GLContext gl = nullptr;
     Display() {
-        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER)) throw std::runtime_error(SDL_GetError());
+        if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_GAMECONTROLLER))
+            throw std::runtime_error(SDL_GetError());
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
         // Without a window manager a fullscreen-desktop window keeps its creation size.
         SDL_DisplayMode desktop{};
         if (SDL_GetDesktopDisplayMode(0, &desktop) != 0) desktop.w = desktop.h = 0;
-        window = SDL_CreateWindow("Super Mario Sunshine", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, desktop.w, desktop.h,
-                                  SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP);
+        window = SDL_CreateWindow("Super Mario Sunshine", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, desktop.w,
+                                  desktop.h, SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP);
         if (window) gl = SDL_GL_CreateContext(window);
         if (!gl) throw std::runtime_error(SDL_GetError());
         // With SDL's default of 0, KMS flips mid-scanout and tears.
@@ -106,11 +107,17 @@ void init() {
     }
     static const char* const right_triggers[] = {"Spray while moving", "Map (as L2)"};
     spo::page game("game", "Game");
-    game.toggle("camera_invert_x", "Invert camera X", "Right stick left/right turns the camera the other way", sunshine::options::camera_invert_x)
-        .toggle("camera_invert_y", "Invert camera Y", "Right stick up/down moves the camera the other way", sunshine::options::camera_invert_y)
-        .toggle("aim_invert_y", "Invert aiming Y", "Left stick up/down aims the other way in first person and when spraying in place", sunshine::options::aim_invert_y)
-        .choice("right_trigger", "R2", "Spray while moving: R pressed halfway on a GameCube controller", right_triggers, sunshine::options::right_trigger)
-        .toggle("skip_blue_coin_saves", "Skip blue coin saves", "No save question after a blue coin; your next save keeps it", sunshine::options::skip_blue_coin_saves);
+    game.toggle("camera_invert_x", "Invert camera X", "Right stick left/right turns the camera the other way",
+                sunshine::options::camera_invert_x)
+        .toggle("camera_invert_y", "Invert camera Y", "Right stick up/down moves the camera the other way",
+                sunshine::options::camera_invert_y)
+        .toggle("aim_invert_y", "Invert aiming Y",
+                "Left stick up/down aims the other way in first person and when spraying in place",
+                sunshine::options::aim_invert_y)
+        .choice("right_trigger", "R2", "Spray while moving: R pressed halfway on a GameCube controller", right_triggers,
+                sunshine::options::right_trigger)
+        .toggle("skip_blue_coin_saves", "Skip blue coin saves",
+                "No save question after a blue coin; your next save keeps it", sunshine::options::skip_blue_coin_saves);
     if (game.result() != SPO_OK) std::printf("Overlay: Game tab incomplete (%d)\n", int(game.result()));
 }
 void handle(const SDL_Event& event) {
@@ -265,15 +272,34 @@ public:
                 if (*end == ':') only_progress = int(std::strtol(end + 1, &end, 0));
                 name_end = end;
             }
-            static const struct { const char* name; std::uint16_t bits; std::int8_t sx, sy, cx, cy; } names[] = {
-                {"A", 0x0100}, {"B", 0x0200}, {"X", 0x0400}, {"Y", 0x0800}, {"START", 0x1000}, {"Z", 0x0010},
-                {"R", 0x0020}, {"L", 0x0040}, {"UP", 0x0008}, {"DOWN", 0x0004}, {"LEFT", 0x0001}, {"RIGHT", 0x0002},
-                {"STICK_UP", 0, 0, 72}, {"STICK_DOWN", 0, 0, -72}, {"STICK_LEFT", 0, -72, 0}, {"STICK_RIGHT", 0, 72, 0},
-                {"C_UP", 0, 0, 0, 0, 59}, {"C_DOWN", 0, 0, 0, 0, -59}, {"C_LEFT", 0, 0, 0, -59, 0}, {"C_RIGHT", 0, 0, 0, 59, 0}};
+            static const struct {
+                const char* name;
+                std::uint16_t bits;
+                std::int8_t sx, sy, cx, cy;
+            } names[] = {{"A", 0x0100},
+                         {"B", 0x0200},
+                         {"X", 0x0400},
+                         {"Y", 0x0800},
+                         {"START", 0x1000},
+                         {"Z", 0x0010},
+                         {"R", 0x0020},
+                         {"L", 0x0040},
+                         {"UP", 0x0008},
+                         {"DOWN", 0x0004},
+                         {"LEFT", 0x0001},
+                         {"RIGHT", 0x0002},
+                         {"STICK_UP", 0, 0, 72},
+                         {"STICK_DOWN", 0, 0, -72},
+                         {"STICK_LEFT", 0, -72, 0},
+                         {"STICK_RIGHT", 0, 72, 0},
+                         {"C_UP", 0, 0, 0, 0, 59},
+                         {"C_DOWN", 0, 0, 0, 0, -59},
+                         {"C_LEFT", 0, 0, 0, -59, 0},
+                         {"C_RIGHT", 0, 0, 0, 59, 0}};
             for (const auto& n : names)
                 if (name == n.name)
-                    script_.push_back({Uint32(seconds * 1000), hold, n.bits, n.sx, n.sy, n.cx, n.cy, only_state, only_stage,
-                                       only_progress, relative && only_state >= 0});
+                    script_.push_back({Uint32(seconds * 1000), hold, n.bits, n.sx, n.sy, n.cx, n.cy, only_state,
+                                       only_stage, only_progress, relative && only_state >= 0});
             if (name == "SHOT")
                 script_.push_back({Uint32(seconds * 1000), 0, 0, 0, 0, 0, 0, only_state, only_stage, only_progress,
                                    relative && only_state >= 0, true, 0});
@@ -296,8 +322,7 @@ public:
             starlet::pad::set_read_hook(sunshine_pad_read_hook);
         }
         if (std::getenv("SMS_GOOP_CLEAN")) starlet::pad::set_read_hook(sunshine_pad_read_hook);
-        if (std::getenv("SMS_PAD_TRACE"))
-            std::printf("controller: %zu scripted presses\n", script_.size());
+        if (std::getenv("SMS_PAD_TRACE")) std::printf("controller: %zu scripted presses\n", script_.size());
         attach_virtual_pad();
     }
     void sample() {
@@ -331,7 +356,8 @@ public:
                 game_state_ = game;
                 if ((game & 0xffffff) != (last_area_ & 0xffffff)) {
                     const int key = int((game >> 8) & 0xffff);
-                    const auto known = std::find_if(entered_.begin(), entered_.end(), [&](const auto& e) { return e.first == key; });
+                    const auto known =
+                        std::find_if(entered_.begin(), entered_.end(), [&](const auto& e) { return e.first == key; });
                     if (known == entered_.end()) entered_.push_back({key, now});
                     else known->second = now;
                 }
@@ -347,8 +373,9 @@ public:
             if (end_at_ && now >= end_at_ && !ended_) {
                 ended_ = true;
                 std::printf("controller: press script ended at %u ms\n", now);
-                script_.erase(std::remove_if(script_.begin(), script_.end(), [](const Press& press) { return press.stage < 0; }),
-                              script_.end());
+                script_.erase(
+                    std::remove_if(script_.begin(), script_.end(), [](const Press& press) { return press.stage < 0; }),
+                    script_.end());
                 if (warp_) {
                     std::printf("controller: warp to 0x%x\n", unsigned(warp_));
                     sunshine_request_warp(warp_);
@@ -381,10 +408,12 @@ public:
                 at += entered->second;
             }
             if (press.shot) {
-                if (now >= at && press.fired != at && (press.state < 0 || int((game_state_ >> 16) & 0xff) == press.state) &&
+                if (now >= at && press.fired != at &&
+                    (press.state < 0 || int((game_state_ >> 16) & 0xff) == press.state) &&
                     (press.stage < 0 || int((game_state_ >> 8) & 0xff) == press.stage)) {
                     press.fired = at;
-                    shared_captures().shoot((((game_state_ >> 8) & 0xff) * 100 + (game_state_ & 0xff)) * 1000000ul + press.at);
+                    shared_captures().shoot((((game_state_ >> 8) & 0xff) * 100 + (game_state_ & 0xff)) * 1000000ul +
+                                            press.at);
                 }
                 continue;
             }
@@ -512,7 +541,9 @@ private:
     Uint32 heartbeat_ = 0;
     const bool watch_ = std::getenv("SMS_PRESS") != nullptr;
     unsigned game_state_ = ~0u;
-    struct Until { int state, stage; };
+    struct Until {
+        int state, stage;
+    };
     std::vector<Until> until_;
     size_t matched_ = 0;
     Uint32 tail_ms_ = 0, end_at_ = 0;
@@ -547,7 +578,8 @@ public:
         const auto ai = starlet::ai::stats();
         std::printf("audio: %us blocks +%llu waits +%llu repeats +%llu waited %llu ms device empty +%llu\n", now / 1000,
                     (unsigned long long)(ai.completions - ai_.completions), (unsigned long long)(ai.waits - ai_.waits),
-                    (unsigned long long)(ai.repeats - ai_.repeats), (unsigned long long)((ai.wait_us - ai_.wait_us) / 1000),
+                    (unsigned long long)(ai.repeats - ai_.repeats),
+                    (unsigned long long)((ai.wait_us - ai_.wait_us) / 1000),
                     (unsigned long long)(ai.output.underruns - ai_.output.underruns));
         std::fflush(stdout);
         ai_ = ai;
@@ -626,13 +658,15 @@ private:
             char* close = std::strrchr(buffer, ')');
             if (!open || !close) continue;
             unsigned long long user = 0, system = 0;
-            if (std::sscanf(close + 2, "%*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &user, &system) != 2) continue;
+            if (std::sscanf(close + 2, "%*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &user, &system) != 2)
+                continue;
             out.push_back({std::atol(entry->d_name), std::string(open + 1, close), user + system});
         }
         closedir(dir);
     }
     bool enabled_ = std::getenv("SMS_PERF") != nullptr;
-    Uint32 period_ms_ = enabled_ && std::atoi(std::getenv("SMS_PERF")) > 1 ? Uint32(std::atoi(std::getenv("SMS_PERF"))) * 1000 : 10000;
+    Uint32 period_ms_ =
+        enabled_ && std::atoi(std::getenv("SMS_PERF")) > 1 ? Uint32(std::atoi(std::getenv("SMS_PERF"))) * 1000 : 10000;
     long ticks_per_second_ = sysconf(_SC_CLK_TCK);
     Uint32 last_ = 0;
     unsigned long frames_ = 0;
@@ -657,7 +691,9 @@ public:
 
 private:
     bool enabled_ = std::getenv("SMS_GOOP_LOG") != nullptr;
-    Uint32 period_ms_ = enabled_ && std::atoi(std::getenv("SMS_GOOP_LOG")) > 0 ? Uint32(std::atoi(std::getenv("SMS_GOOP_LOG"))) * 1000 : 2000;
+    Uint32 period_ms_ = enabled_ && std::atoi(std::getenv("SMS_GOOP_LOG")) > 0
+                            ? Uint32(std::atoi(std::getenv("SMS_GOOP_LOG"))) * 1000
+                            : 2000;
     Uint32 last_ = 0;
     std::string previous_;
 };
@@ -665,7 +701,7 @@ private:
 // Releases before Starlet's card folders kept slot A in <saves>/card_a.
 void adopt_old_card(const std::string& saves) {
     const std::string old = saves + "/card_a", folder = starlet::card::folder_for(saves, starlet::card::Region::usa, 0);
-    struct stat info {};
+    struct stat info{};
     if (stat(old.c_str(), &info) != 0 || stat(folder.c_str(), &info) == 0) return;
     mkdir((saves + "/USA").c_str(), 0755);
     if (std::rename(old.c_str(), folder.c_str()) == 0) {
@@ -742,7 +778,8 @@ void prepare_programs(starlet::gx::GlesRenderer& renderer, SDL_Window* window) {
             SDL_GL_SwapWindow(window);
             SDL_Delay(30);
         }
-        std::printf("Prepared %zu shaders in %.1f s (%zu failed)\n", s.built, (SDL_GetTicks() - started) / 1000.0, s.failed);
+        std::printf("Prepared %zu shaders in %.1f s (%zu failed)\n", s.built, (SDL_GetTicks() - started) / 1000.0,
+                    s.failed);
         std::fflush(stdout);
     }
     renderer.build_programs_in_background();
@@ -767,7 +804,8 @@ void start_profiler() {
     starlet::os::start_profiler("SMS");
 }
 void write_profile() {
-    if (std::getenv("SMS_FRAME_TRACE")) starlet::gx_fifo::write_frame_trace((capture_dir() + "/sms-frames.txt").c_str());
+    if (std::getenv("SMS_FRAME_TRACE"))
+        starlet::gx_fifo::write_frame_trace((capture_dir() + "/sms-frames.txt").c_str());
     starlet::os::write_profile(capture_dir().c_str());
 }
 
@@ -838,9 +876,12 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     limits.direct.builder_policy.request_workers = 2;
     limits.direct.builder_policy.normal_priority = true;
     if (const char* ms = std::getenv("SMS_UNREADY_LINK_MS")) limits.direct.unready_link_ms = unsigned(std::atoi(ms));
-    if (const char* ms = std::getenv("SMS_UNREADY_LINK_INTERVAL_MS")) limits.direct.unready_link_interval_ms = unsigned(std::atoi(ms));
-    if (const char* n = std::getenv("SMS_REQUEST_WORKERS")) limits.direct.builder_policy.request_workers = unsigned(std::atoi(n));
-    if (const char* on = std::getenv("SMS_REQUEST_NORMAL_PRIORITY")) limits.direct.builder_policy.normal_priority = on[0] != '0';
+    if (const char* ms = std::getenv("SMS_UNREADY_LINK_INTERVAL_MS"))
+        limits.direct.unready_link_interval_ms = unsigned(std::atoi(ms));
+    if (const char* n = std::getenv("SMS_REQUEST_WORKERS"))
+        limits.direct.builder_policy.request_workers = unsigned(std::atoi(n));
+    if (const char* on = std::getenv("SMS_REQUEST_NORMAL_PRIORITY"))
+        limits.direct.builder_policy.normal_priority = on[0] != '0';
     limits.direct.builder_policy.newest_first = std::getenv("SMS_REQUEST_NEWEST_FIRST") != nullptr;
     // SMS_GEOMETRY_MIN keeps smaller indexed draws resident.
     if (const char* n = std::getenv("SMS_GEOMETRY_MIN")) limits.direct.geometry_min_vertices = unsigned(std::atoi(n));
@@ -924,9 +965,10 @@ int run_checked(int argc, char** argv, int (*guest_main)()) {
     const Uint32 deadline = run_seconds ? SDL_GetTicks() + Uint32(std::atoi(run_seconds)) * 1000 : 0;
     auto summarize = [&renderer] {
         const auto s = renderer.stats().direct;
-        std::printf("Shaders during play: %llu draws skipped while building, %llu linked on the GL thread (longest %llu ms)\n",
-                    (unsigned long long)s.unready_draws, (unsigned long long)s.fallback_links,
-                    (unsigned long long)s.fallback_link_max_ms);
+        std::printf(
+            "Shaders during play: %llu draws skipped while building, %llu linked on the GL thread (longest %llu ms)\n",
+            (unsigned long long)s.unready_draws, (unsigned long long)s.fallback_links,
+            (unsigned long long)s.fallback_link_max_ms);
     };
     while (!game_returned) {
         if (deadline && SDL_TICKS_PASSED(SDL_GetTicks(), deadline)) {
@@ -963,6 +1005,4 @@ const char* build_id() { return starlet::os::build_id(); }
 float sunshine_aim_y(float stick_y) { return sunshine::options::aim_invert_y ? -stick_y : stick_y; }
 bool sunshine_skip_blue_coin_saves() { return sunshine::options::skip_blue_coin_saves; }
 
-void sunshine_report_frame_rate(std::uint16_t retraces) {
-    overlay::target_fps(60 / (retraces == 0 ? 1 : retraces));
-}
+void sunshine_report_frame_rate(std::uint16_t retraces) { overlay::target_fps(60 / (retraces == 0 ? 1 : retraces)); }
