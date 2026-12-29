@@ -2,8 +2,7 @@
 #include <System/Application.hpp>
 #include <System/MarDirector.hpp>
 
-// Read from the host's thread, which can see the director half-built or freed: follow only pointers inside
-// MEM1.
+// Read from the host's thread, which can see the director half-built or freed: follow only pointers into MEM1.
 static bool in_mem1(const void* p, unsigned long size) {
     const unsigned long a = (unsigned long)p;
     return a >= 0x80000000ul && a + size <= 0x84000000ul && a % sizeof(void*) == 0;
@@ -25,14 +24,14 @@ extern "C" unsigned sunshine_game_state() {
     return progress << 24 | state << 16 | stage << 8 | scenario;
 }
 
-// Called on the game thread. code: (stage + 1) << 8
-// scenario.
+// (stage + 1) << 8 | scenario, or 0.
 static int warp_code;
 
 extern "C" void sunshine_request_warp(int code) { __atomic_store_n(&warp_code, code, __ATOMIC_RELEASE); }
 
 static void goop_clean_sweep();
 
+// Called on the game thread.
 extern "C" void sunshine_pad_read_hook() {
     goop_clean_sweep();
     const int code = __atomic_load_n(&warp_code, __ATOMIC_ACQUIRE);
@@ -48,7 +47,7 @@ extern "C" void sunshine_pad_read_hook() {
 #include <time.h>
 
 // SMS_GOOP_CLEAN=SECONDS cleans every ground layer through TPollutionManager::clean, SECONDS after a stage
-// with goop is set up. After the coarse passes it cleans each texel that still holds goop.
+// with goop is set up.
 static void goop_clean_sweep() {
     static const char* setting = getenv("SMS_GOOP_CLEAN");
     if (!setting) return;

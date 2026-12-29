@@ -161,8 +161,7 @@ public:
         // On the H700 a render thread cost more in waits and wakes than the mixing it took over.
         options.render_inline = true;
         if (const char* stats = std::getenv("SMS_AUDIO_DSP_STATS")) options.verbosity = std::atoi(stats);
-        // Queued AI interrupts after a long stall would fill JAudio's 16-entry queue and drop the DSP's frame
-        // message.
+        // After a long stall, queued AI interrupts would fill JAudio's 16-entry queue and drop the DSP's frame message.
         starlet::ai::latch_interrupts(true);
         if (Recording::instance().active()) Recording::instance().boot(task);
         model_ = starlet::dsp::create_microcode(starlet::dsp::kJasystemHash, *this, options);

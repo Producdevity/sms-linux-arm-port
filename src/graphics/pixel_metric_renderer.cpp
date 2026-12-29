@@ -37,8 +37,7 @@ struct IntervalResult {
     const char* unsupported = nullptr;
 };
 
-// The GPU thread publishes an interval before it raises its token's interrupt, so the callback always finds
-// it.
+// The GPU thread publishes an interval before it raises its token's interrupt, so the callback always finds it.
 struct Shared {
     std::mutex mutex;
     std::array<std::deque<IntervalResult>, last_counter_token - first_counter_token + 1> by_token;
@@ -148,7 +147,6 @@ struct PixelMetricRenderer::Impl final : MetricTextures {
     }
 
     // Refreshes one texture at a time, the stalest first, texels / 16384 frames apart (16 for a 512x512 map).
-    // The counts trail the goop by a fraction of a second.
     const MetricTexture* texture(std::uint32_t address, int width, int height) override {
         if (width % 8 || height % 4) return nullptr;
         const std::size_t size = std::size_t(width) * std::size_t(height);

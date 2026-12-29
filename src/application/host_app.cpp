@@ -81,7 +81,7 @@ struct Display {
 
 std::atomic<int> drawable_width{0}, drawable_height{0};
 
-// No-ops without PORT_HAS_OVERLAY. The mutex serialises the main thread's calls and the GL thread's frames.
+// The mutex serialises the main thread's calls and the GL thread's frames.
 namespace overlay {
 #ifdef PORT_HAS_OVERLAY
 std::mutex lock;
@@ -236,8 +236,7 @@ public:
     // SMS_PRESS="TIME:INPUT[:MS][@STATE[:STAGE[:PROGRESS]]],..." holds an input, 150 ms by default.
     // TIME: seconds since start, or +seconds since the game entered STATE and STAGE. STATE is TApplication's
     // (5 gameplay, 9 file select), PROGRESS is TCardLoad's.
-    // INPUT: A B X Y Z L R START UP DOWN LEFT RIGHT STICK_UP.. C_UP.., or SHOT to write a sunshine-shot
-    // image.
+    // INPUT: A B X Y Z L R START UP DOWN LEFT RIGHT STICK_UP.. C_UP.., or SHOT to write a sunshine-shot image.
     // SMS_PRESS_UNTIL="STATE[:STAGE]>...[+SECONDS]" ends the script after those states.
     Controller() {
         for (const char* p = std::getenv("SMS_PRESS_UNTIL"); p && *p;) {
@@ -306,8 +305,7 @@ public:
             while (*name_end && *name_end != ',') ++name_end;
             p = *name_end ? name_end + 1 : name_end;
         }
-        // SMS_WARP=CODE,... changes stage when the press script ends (CODE: (stage + 1) << 8
-        // scenario).
+        // SMS_WARP=CODE,... changes stage when the press script ends (CODE: (stage + 1) << 8 | scenario).
         // SMS_WARP_EVERY: seconds between arriving and the next code, 60 by default.
         if (const char* warp = std::getenv("SMS_WARP")) {
             for (const char* p = warp; *p;) {
@@ -591,8 +589,7 @@ private:
     starlet::ai::Stats ai_{};
 };
 
-// SMS_PERF[=N] prints the frame rate, the CPU time per frame of each busy thread and the RSS every N s, 10 by
-// default.
+// SMS_PERF[=N] prints the frame rate, each busy thread's CPU time per frame and the RSS every N s (10).
 std::atomic<unsigned long> presented_frames{0};
 class PerfStats {
 public:

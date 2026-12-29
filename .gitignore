@@ -1,5 +1,4 @@
 build/
-# Game data, saves, translation caches and run outputs never belong in the repository.
 *.iso
 *.gcm
 *.rvz

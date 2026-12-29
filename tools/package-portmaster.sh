@@ -24,7 +24,6 @@ for binary in sunshine sunshine-setup; do
         exit 1
     }
 done
-# The images are captures of the game and stay out of the repository.
 for image in screenshot.jpg cover.jpg; do
     [ -f "$root/packaging/ports/sunshine/$image" ] || {
         echo "missing packaging/ports/sunshine/$image (640x480 JPEG from a device capture)" >&2
