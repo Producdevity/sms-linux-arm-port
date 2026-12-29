@@ -8,6 +8,8 @@ if(SMS_PROFILE_GENERATE OR SMS_PROFILE_USE)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         message(FATAL_ERROR "Profile-guided optimization needs Clang")
     endif()
+    # File-local functions go by file name, so that a profile fits a build in any folder.
+    add_compile_options("SHELL:-mllvm -static-func-full-module-prefix=false")
 endif()
 if(SMS_PROFILE_GENERATE)
     if(NOT EXISTS "${SMS_PROFILE_RUNTIME}")
